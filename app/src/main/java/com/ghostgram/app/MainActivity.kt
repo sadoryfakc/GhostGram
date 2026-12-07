@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -195,6 +196,7 @@ private fun ChoiceRow(options: List<String>, selected: String, choose: (String) 
 private data class DemoMessage(val text: String, val mine: Boolean, val time: String, val deleted: Boolean = false, val revealed: Boolean = false)
 private data class DemoChat(val title: String, val preview: String, val time: String, val kind: String, val unread: Int = 0, val pinned: Boolean = false)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChatsScreen() {
     val chats = listOf(
