@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -176,7 +177,7 @@ private fun ChoiceRow(options: List<String>, selected: String, choose: (String) 
     }
 }
 
-private data class DemoMessage(val text: String, val mine: Boolean, val time: String)
+private data class DemoMessage(val text: String, val mine: Boolean, val time: String, val deleted: Boolean = false, val revealed: Boolean = false)
 private data class DemoChat(val title: String, val preview: String, val time: String, val kind: String, val unread: Int = 0, val pinned: Boolean = false)
 
 @Composable
@@ -192,6 +193,7 @@ private fun ChatsScreen() {
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Все") }
     var draft by remember { mutableStateOf("") }
+    var messageMenuIndex by remember { mutableIntStateOf(-1) }
     val messages = remember { mutableStateListOf<DemoMessage>(
         DemoMessage("Привет! Это демонстрационный чат GhostGram.", false, "12:40"),
         DemoMessage("Интерфейс будет максимально привычным, как в Telegram.", true, "12:41"),
@@ -280,15 +282,39 @@ private fun ChatsScreen() {
             }
             HorizontalDivider(color = Panel)
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(messages) { message ->
+                items(messages.size) { index ->
+                    val message = messages[index]
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.mine) Arrangement.End else Arrangement.Start) {
                         Column(
                             Modifier.widthIn(max = 285.dp)
                                 .background(if (message.mine) Color(0xFF49306C) else Panel, RoundedCornerShape(18.dp))
+                                .combinedClickable(
+                                    onClick = {
+                                        if (message.deleted) messages[index] = message.copy(revealed = !message.revealed)
+                                    },
+                                    onLongClick = { if (!message.deleted) messageMenuIndex = index }
+                                )
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
-                            Text(message.text, fontSize = 14.sp)
+                            if (message.deleted && !message.revealed) {
+                                Text("🚫 Сообщение удалено", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Нажми, чтобы открыть сохранённый текст", color = Muted, fontSize = 10.sp)
+                            } else {
+                                Text(message.text, fontSize = 14.sp)
+                                if (message.deleted) {
+                                    Text("Сохранено GhostGram до удаления · нажми, чтобы скрыть", color = Gold, fontSize = 9.sp)
+                                }
+                            }
                             Text(message.time + if (message.mine) "  ✓✓" else "", color = Muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                            DropdownMenu(expanded = messageMenuIndex == index, onDismissRequest = { messageMenuIndex = -1 }) {
+                                DropdownMenuItem(
+                                    text = { Text("Удалить сообщение (демо)") },
+                                    onClick = {
+                                        messages[index] = message.copy(deleted = true, revealed = false)
+                                        messageMenuIndex = -1
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -310,7 +336,7 @@ private fun ChatsScreen() {
                     Box(contentAlignment = Alignment.Center) { Text("➤", color = Color.White, fontSize = 20.sp) }
                 }
             }
-            Text("Сообщения демонстрационные и не отправляются в Telegram.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp))
+            Text("Удержи сообщение → «Удалить сообщение (демо)». Сохранённый текст можно открыть нажатием. Реальный перехват удалений появится после подключения Telegram.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp))
         }
     }
 }
