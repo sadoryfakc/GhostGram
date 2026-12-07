@@ -176,7 +176,6 @@ private fun ChoiceRow(options: List<String>, selected: String, choose: (String) 
     }
 }
 
-@Composable
 private data class DemoMessage(val text: String, val mine: Boolean, val time: String)
 
 @Composable
