@@ -149,8 +149,6 @@ private fun HomeScreen(
         item { Text("ВОЗМОЖНОСТИ GHOSTGRAM", color = Purple, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
         item { FeatureCard("✨ Ghost AI", "Помощник и переводчик — подготовка", "Открыть") { } }
         item { FeatureCard("⭐ Stars и TON", "Настрой отображаемые балансы", "Открыть") { go("Звёзды") } }
-        item { FeatureCard("🎙 Voice Changer", "Эффекты и настройки голоса", "Открыть") { } }
-        item { FeatureCard("🧩 Ghost Plugins", "${plugins.size} дополнений включено", "Настроить") { } }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
