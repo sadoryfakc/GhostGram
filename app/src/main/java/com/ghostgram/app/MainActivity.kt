@@ -177,69 +177,93 @@ private fun ChoiceRow(options: List<String>, selected: String, choose: (String) 
 }
 
 private data class DemoMessage(val text: String, val mine: Boolean, val time: String)
+private data class DemoChat(val title: String, val preview: String, val time: String, val kind: String, val unread: Int = 0, val pinned: Boolean = false)
 
 @Composable
 private fun ChatsScreen() {
     val chats = listOf(
-        Triple("GhostGram Новости", "Добро пожаловать в GhostGram!", "12:45"),
-        Triple("Избранное", "Заметки и сохранённые сообщения", "Вчера"),
-        Triple("Тестовая группа", "Здесь будут сообщения группы", "Пн"),
-        Triple("Ghost AI", "Помогу перевести и разобрать текст", "Вс")
+        DemoChat("GhostGram Новости", "Добро пожаловать в GhostGram!", "12:45", "Каналы", 3, true),
+        DemoChat("Избранное", "Заметки и сохранённые сообщения", "Вчера", "Личные", 0, true),
+        DemoChat("Тестовая группа", "Здесь будут сообщения группы", "Пн", "Группы", 2),
+        DemoChat("Ghost AI", "Помогу перевести и разобрать текст", "Вс", "Личные"),
+        DemoChat("Идеи GhostGram", "Обсуждение новых функций", "Сб", "Группы", 5)
     )
     var selectedChat by remember { mutableStateOf<String?>(null) }
     var search by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("Все") }
     var draft by remember { mutableStateOf("") }
     val messages = remember { mutableStateListOf<DemoMessage>(
         DemoMessage("Привет! Это демонстрационный чат GhostGram.", false, "12:40"),
         DemoMessage("Интерфейс будет максимально привычным, как в Telegram.", true, "12:41"),
         DemoMessage("Сообщения пока хранятся только в этом экране.", false, "12:42")
     ) }
+    val filteredChats = chats.filter {
+        (category == "Все" || it.kind == category) &&
+            (it.title.contains(search, ignoreCase = true) || it.preview.contains(search, ignoreCase = true))
+    }
 
     if (selectedChat == null) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Чаты", fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("⌕", fontSize = 30.sp, color = Gold)
+                Text("✎", fontSize = 23.sp, color = Gold, modifier = Modifier.clickable { category = "Все"; search = "" }.padding(8.dp))
+                Text("⋮", fontSize = 25.sp, color = Gold, modifier = Modifier.padding(8.dp))
             }
-            Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = search, onValueChange = { search = it },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text("Поиск") },
+                placeholder = { Text("Поиск сообщений и чатов") },
                 leadingIcon = { Text("⌕", fontSize = 22.sp) },
                 shape = RoundedCornerShape(24.dp)
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Все чаты", "Личные", "Группы", "Каналы").forEachIndexed { index, label ->
-                    if (index == 0) Surface(color = Purple.copy(alpha = .25f), shape = RoundedCornerShape(18.dp)) {
-                        Text(label, Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = Gold, fontSize = 12.sp)
-                    } else Text(label, Modifier.padding(horizontal = 8.dp, vertical = 7.dp), color = Muted, fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("Все", "Личные", "Группы", "Каналы").forEach { label ->
+                    FilterChip(
+                        selected = category == label,
+                        onClick = { category = label },
+                        label = { Text(label, fontSize = 11.sp) }
+                    )
                 }
             }
-            Spacer(Modifier.height(5.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(chats.filter { it.first.contains(search, ignoreCase = true) || it.second.contains(search, ignoreCase = true) }) { chat ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { selectedChat = chat.first }.padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(54.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
-                            Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "Аватар чата", modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(chat.first, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-                                Text(chat.third, color = Muted, fontSize = 10.sp)
+            Spacer(Modifier.height(4.dp))
+            if (filteredChats.isEmpty()) {
+                Column(Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text("⌕", fontSize = 44.sp, color = Muted)
+                    Text("Ничего не найдено", fontWeight = FontWeight.SemiBold)
+                    Text("Попробуй изменить запрос или категорию", color = Muted, fontSize = 12.sp)
+                }
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    items(filteredChats, key = { it.title }) { chat ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { selectedChat = chat.title }.padding(vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(Modifier.size(54.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
+                                Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "Аватар чата", modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                             }
-                            Text(chat.second, color = Muted, fontSize = 12.sp, maxLines = 1)
+                            Spacer(Modifier.width(11.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(chat.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                                    Text(chat.time, color = Muted, fontSize = 10.sp)
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text((if (chat.pinned) "📌 " else "") + chat.preview, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                    if (chat.unread > 0) {
+                                        Surface(color = Purple, shape = CircleShape) {
+                                            Text(chat.unread.toString(), modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            }
                         }
+                        HorizontalDivider(color = Panel)
                     }
-                    HorizontalDivider(color = Panel)
                 }
             }
-            Text("Демо-список. Подключение Telegram и реальные диалоги ещё впереди.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
+            Text("Демонстрационные чаты · Telegram пока не подключён", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 7.dp))
         }
     } else {
         Column(Modifier.fillMaxSize()) {
@@ -251,7 +275,8 @@ private fun ChatsScreen() {
                     Text(selectedChat ?: "", fontWeight = FontWeight.Bold, maxLines = 1)
                     Text("демонстрационный чат", color = Muted, fontSize = 11.sp)
                 }
-                Text("☎   ⋮", color = Gold, fontSize = 18.sp)
+                Text("☎", color = Gold, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 8.dp))
+                Text("⋮", color = Gold, fontSize = 22.sp)
             }
             HorizontalDivider(color = Panel)
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -268,7 +293,7 @@ private fun ChatsScreen() {
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("＋", fontSize = 25.sp, color = Muted, modifier = Modifier.padding(horizontal = 8.dp))
                 OutlinedTextField(
                     value = draft, onValueChange = { draft = it },
