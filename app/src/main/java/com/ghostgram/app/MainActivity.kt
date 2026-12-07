@@ -177,20 +177,116 @@ private fun ChoiceRow(options: List<String>, selected: String, choose: (String) 
 }
 
 @Composable
+private data class DemoMessage(val text: String, val mine: Boolean, val time: String)
+
+@Composable
 private fun ChatsScreen() {
-    val samples = listOf("GhostGram Новости" to "Добро пожаловать в тестовый интерфейс", "Избранное" to "Твои сохранённые заметки", "Тестовая группа" to "Здесь будет список сообщений")
-    Column {
-        Text("Чаты", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Демонстрационные диалоги — Telegram ещё не подключён.", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
-        samples.forEach { (title, message) ->
-            Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram chat avatar", modifier = Modifier.size(44.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                    Spacer(Modifier.width(12.dp))
-                    Column { Text(title, fontWeight = FontWeight.Bold); Text(message, color = Muted, fontSize = 12.sp) }
+    val chats = listOf(
+        Triple("GhostGram Новости", "Добро пожаловать в GhostGram!", "12:45"),
+        Triple("Избранное", "Заметки и сохранённые сообщения", "Вчера"),
+        Triple("Тестовая группа", "Здесь будут сообщения группы", "Пн"),
+        Triple("Ghost AI", "Помогу перевести и разобрать текст", "Вс")
+    )
+    var selectedChat by remember { mutableStateOf<String?>(null) }
+    var search by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    val messages = remember { mutableStateListOf<DemoMessage>(
+        DemoMessage("Привет! Это демонстрационный чат GhostGram.", false, "12:40"),
+        DemoMessage("Интерфейс будет максимально привычным, как в Telegram.", true, "12:41"),
+        DemoMessage("Сообщения пока хранятся только в этом экране.", false, "12:42")
+    ) }
+
+    if (selectedChat == null) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Чаты", fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("⌕", fontSize = 30.sp, color = Gold)
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = search, onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                placeholder = { Text("Поиск") },
+                leadingIcon = { Text("⌕", fontSize = 22.sp) },
+                shape = RoundedCornerShape(24.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Все чаты", "Личные", "Группы", "Каналы").forEachIndexed { index, label ->
+                    if (index == 0) Surface(color = Purple.copy(alpha = .25f), shape = RoundedCornerShape(18.dp)) {
+                        Text(label, Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = Gold, fontSize = 12.sp)
+                    } else Text(label, Modifier.padding(horizontal = 8.dp, vertical = 7.dp), color = Muted, fontSize = 12.sp)
                 }
             }
+            Spacer(Modifier.height(5.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(chats.filter { it.first.contains(search, ignoreCase = true) || it.second.contains(search, ignoreCase = true) }) { chat ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { selectedChat = chat.first }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(54.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
+                            Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "Аватар чата", modifier = Modifier.size(54.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(chat.first, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                                Text(chat.third, color = Muted, fontSize = 10.sp)
+                            }
+                            Text(chat.second, color = Muted, fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+                    HorizontalDivider(color = Panel)
+                }
+            }
+            Text("Демо-список. Подключение Telegram и реальные диалоги ещё впереди.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("‹", fontSize = 32.sp, color = Gold, modifier = Modifier.clickable { selectedChat = null }.padding(end = 12.dp))
+                Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "Аватар", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(selectedChat ?: "", fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("демонстрационный чат", color = Muted, fontSize = 11.sp)
+                }
+                Text("☎   ⋮", color = Gold, fontSize = 18.sp)
+            }
+            HorizontalDivider(color = Panel)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(messages) { message ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.mine) Arrangement.End else Arrangement.Start) {
+                        Column(
+                            Modifier.widthIn(max = 285.dp)
+                                .background(if (message.mine) Color(0xFF49306C) else Panel, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(message.text, fontSize = 14.sp)
+                            Text(message.time + if (message.mine) "  ✓✓" else "", color = Muted, fontSize = 9.sp, modifier = Modifier.align(Alignment.End))
+                        }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("＋", fontSize = 25.sp, color = Muted, modifier = Modifier.padding(horizontal = 8.dp))
+                OutlinedTextField(
+                    value = draft, onValueChange = { draft = it },
+                    modifier = Modifier.weight(1f), placeholder = { Text("Сообщение") },
+                    shape = RoundedCornerShape(25.dp), singleLine = true
+                )
+                Spacer(Modifier.width(6.dp))
+                Surface(color = Purple, shape = CircleShape, modifier = Modifier.size(44.dp).clickable {
+                    if (draft.isNotBlank()) {
+                        messages.add(DemoMessage(draft.trim(), true, "Сейчас"))
+                        draft = ""
+                    }
+                }) {
+                    Box(contentAlignment = Alignment.Center) { Text("➤", color = Color.White, fontSize = 20.sp) }
+                }
+            }
+            Text("Сообщения демонстрационные и не отправляются в Telegram.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(bottom = 4.dp))
         }
     }
 }
