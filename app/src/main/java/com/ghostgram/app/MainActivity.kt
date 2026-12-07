@@ -463,7 +463,7 @@ private fun PremiumScreen(
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF241638)), shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("👑", fontSize = 48.sp)
-                    Text("GHOST PREMIUM", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Gold)
+                    Text("GHOSTGRAM", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Gold)
                     Text("Твой особый стиль. Твои правила.", color = Color.White)
                     Spacer(Modifier.height(10.dp))
                     Surface(color = Gold.copy(alpha = .16f), shape = RoundedCornerShape(30.dp)) {
@@ -497,8 +497,8 @@ private fun PremiumScreen(
                 }
             }
         }
-        item { Text("ТЕМЫ PREMIUM", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-        items(listOf("Фиолетовый неон", "Золотая корона", "Ледяной призрак", "Аметист")) { option ->
+        item { Text("ТЕМЫ И ОФОРМЛЕНИЕ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+        items(listOf("Фиолетовый неон", "Telegram Blue", "Midnight Black", "Emerald", "Rose", "Ocean", "Gold")) { option ->
             Card(Modifier.fillMaxWidth().clickable { onTheme(option) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                 Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(if (theme == option) "🔘" else "⚪")
