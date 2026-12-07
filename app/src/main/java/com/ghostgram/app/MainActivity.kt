@@ -77,14 +77,22 @@ fun GhostGramApp(context: Context) {
             }) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { page = if (page == "Ghost Hub") "Главная" else "Ghost Hub" }) {
-                            Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram Hub", modifier = Modifier.size(40.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        Surface(
+                            onClick = { page = "Ghost Hub" },
+                            color = Panel,
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram", modifier = Modifier.size(38.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text("GhostGram", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (page == "Ghost Hub") "Все дополнительные функции" else "Открыть центр возможностей", color = Muted, fontSize = 10.sp)
+                                }
+                                Icon(Icons.Default.Extension, "Открыть GhostGram", tint = Gold)
+                            }
                         }
-                        Column(Modifier.weight(1f).clickable { page = "Ghost Hub" }) {
-                            Text(if (page == "Ghost Hub") "GhostGram Hub" else "GhostGram", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                            Text(if (page == "Главная") "Нажми сюда — все функции GhostGram" else "Дополнительные возможности", color = Muted, fontSize = 11.sp)
-                        }
-                        IconButton(onClick = { page = "Ghost Hub" }) { Icon(Icons.Default.Extension, "Функции GhostGram", tint = Gold) }
                     }
                     when (page) {
                         "Главная" -> ChatsScreen()
