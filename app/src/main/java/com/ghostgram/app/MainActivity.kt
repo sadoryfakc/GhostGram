@@ -119,7 +119,7 @@ private fun HomeScreen(
                     }
                     HorizontalDivider(color = Muted.copy(alpha = .2f), modifier = Modifier.padding(vertical = 12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column { Text("⭐ %,.0f".format(stars), color = Gold, fontWeight = FontWeight.Bold); Text("Stars · локально", color = Muted, fontSize = 10.sp) }
+                        Column { Text("⭐ —", color = Gold, fontWeight = FontWeight.Bold); Text("Telegram Stars · не подключены", color = Muted, fontSize = 10.sp) }
                         Column(horizontalAlignment = Alignment.End) { Text("🎁 ${collection.size}", fontWeight = FontWeight.Bold); Text("Коллекция", color = Muted, fontSize = 10.sp) }
                     }
                 }
