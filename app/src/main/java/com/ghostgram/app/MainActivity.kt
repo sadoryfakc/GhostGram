@@ -53,6 +53,7 @@ fun GhostGramApp(context: Context) {
     var premiumFeatures by remember { mutableStateOf(prefs.getStringSet("premium_features", emptySet()) ?: emptySet()) }
     var plugins by remember { mutableStateOf(prefs.getStringSet("plugins", setOf("Переводчик", "Антиспам")) ?: setOf("Переводчик", "Антиспам")) }
     var vaultNote by remember { mutableStateOf(prefs.getString("vault_note", "") ?: "") }
+    var deletedArchiveEnabled by remember { mutableStateOf(prefs.getBoolean("deleted_archive_enabled", true)) }
     val palette = when (theme) {
         "Telegram Blue" -> GhostPalette(Color(0xFF17212B), Color(0xFF202B36), Color(0xFF5288C1), Color(0xFF6AB2F2), Color(0xFF9EADB9))
         "Midnight Black" -> GhostPalette(Color(0xFF050505), Color(0xFF151515), Color(0xFF777777), Color(0xFFE0E0E0), Color(0xFF999999))
@@ -103,6 +104,7 @@ fun GhostGramApp(context: Context) {
                             vaultNote, { vaultNote = it; save("vault_note", it) }
                         )
                         "Рынок" -> GiftMarketScreen()
+                        "Удалённые сообщения" -> DeletedMessagesScreen(deletedArchiveEnabled, { enabled -> deletedArchiveEnabled = enabled; prefs.edit().putBoolean("deleted_archive_enabled", enabled).apply() })
                         "Контакты" -> ContactsScreen()
                         "Настройки" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
                         "Темы" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
@@ -184,7 +186,7 @@ private fun GhostHubScreen(
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
                 HubRow("🛡️", "Ghost Privacy", "Настройки приватности и видимости", "Настройки")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
-                HubRow("🗂️", "История сообщений", "Локально сохранённая история и изменения", "Настройки")
+                HubRow("🗑️", "Удалённые сообщения", "Архив сообщений, удалённых после сохранения", "Удалённые сообщения", "BETA")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
                 HubRow("💬", "Настройки чатов", "Вид сообщений, папки и список диалогов", "Настройки")
             }
@@ -242,6 +244,44 @@ private fun GhostHubScreen(
         }
         item {
             Text("Некоторые разделы пока являются подготовленными интерфейсами. Реальные Telegram Stars, подарки, статусы, сообщения и вход появятся только после подключения официального Telegram API.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun DeletedMessagesScreen(enabled: Boolean, onEnabled: (Boolean) -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Text("Удалённые сообщения", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Локальный архив GhostGram", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Сохранять входящие сообщения", fontWeight = FontWeight.SemiBold)
+                        Text("Будущая функция архивации до удаления", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = enabled, onCheckedChange = onEnabled)
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("🗑️", fontSize = 48.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Архив пока пуст", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (enabled) "Когда будет подключён Telegram, GhostGram сможет сохранять локальную копию поддерживаемых входящих сообщений и показывать её здесь, если сообщение позже удалят."
+                        else "Сохранение отключено. Новые сообщения не должны добавляться в локальный архив.",
+                        color = Muted, fontSize = 12.sp
+                    )
+                }
+            }
+        }
+        item {
+            Text("Важно: архив не восстановит сообщения, удалённые до установки или до их сохранения. Он не получает доступ к чужим личным перепискам и не обходит ограничения Telegram. Сейчас это подготовленный интерфейс — реальное сохранение начнёт работать после подключения аккаунта и реализации локального обработчика сообщений.", color = Muted, fontSize = 11.sp)
         }
     }
 }
