@@ -47,6 +47,7 @@ fun GhostGramApp(context: Context) {
     var ton by remember { mutableFloatStateOf(prefs.getFloat("visual_ton", 12.5f)) }
     var ghostMode by remember { mutableStateOf(prefs.getBoolean("ghost_mode", false)) }
     var theme by remember { mutableStateOf(prefs.getString("theme", "Фиолетовый неон") ?: "Фиолетовый неон") }
+    var premiumFeatures by remember { mutableStateOf(prefs.getStringSet("premium_features", setOf("Значок Premium", "Анимированные реакции", "Эффекты чата")) ?: setOf("Значок Premium", "Анимированные реакции", "Эффекты чата")) }
     var giftName by remember { mutableStateOf(prefs.getString("gift_name", "Корона призрака") ?: "Корона призрака") }
     var rarity by remember { mutableStateOf(prefs.getString("gift_rarity", "Эпический") ?: "Эпический") }
     var effect by remember { mutableStateOf(prefs.getString("gift_effect", "Сияние") ?: "Сияние") }
@@ -82,7 +83,7 @@ fun GhostGramApp(context: Context) {
                         stars, { stars = it; prefs.edit().putInt("visual_stars", it.toInt()).apply() },
                         ton, { ton = it; prefs.edit().putFloat("visual_ton", it).apply() }
                     )
-                    "Premium" -> PremiumScreen(theme) { theme = it; save("theme", it) }
+                    "Premium" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
                     else -> ProfileScreen(collection, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, vaultNote, { vaultNote = it; save("vault_note", it) }, { page = it })
                 }
             }
@@ -356,20 +357,66 @@ private fun ChatsScreen() {
 }
 
 @Composable
-private fun PremiumScreen(theme: String, onTheme: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Ghost Premium", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Gold)
-        Text("Локальная персонализация GhostGram. Это не подписка Telegram Premium.", color = Muted)
-        Text("Выбери тему", fontWeight = FontWeight.Bold)
-        listOf("Фиолетовый неон", "Золотая корона", "Ледяной призрак", "Аметист").forEach { option ->
-            Card(Modifier.fillMaxWidth().clickable { onTheme(option) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (theme == option) "🔘" else "⚪"); Spacer(Modifier.width(10.dp)); Text(option, Modifier.weight(1f)); if (theme == option) Text("Выбрано", color = Gold)
+private fun PremiumScreen(
+    theme: String,
+    onTheme: (String) -> Unit,
+    features: Set<String>,
+    onFeatures: (Set<String>) -> Unit
+) {
+    val options = listOf("Значок Premium", "Анимированные реакции", "Эффекты чата", "Расширенный профиль", "Особое оформление списка чатов", "Крупный текст интерфейса")
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF241638)), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("👑", fontSize = 48.sp)
+                    Text("GHOST PREMIUM", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Gold)
+                    Text("Твой особый стиль. Твои правила.", color = Color.White)
+                    Spacer(Modifier.height(10.dp))
+                    Surface(color = Gold.copy(alpha = .16f), shape = RoundedCornerShape(30.dp)) {
+                        Text("АКТИВЕН ЛОКАЛЬНО", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                    Text("Настройки Premium сохраняются на этом устройстве.", color = Muted, fontSize = 11.sp)
                 }
             }
         }
-        Text("Текущая тема: $theme", color = Gold)
-        Text("Пока тема сохраняется как настройка. Полное перекрашивание всех экранов будет отдельным этапом.", color = Muted, fontSize = 11.sp)
+        item { Text("ПРЕМИУМ-ВОЗМОЖНОСТИ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+        items(options) { option ->
+            val enabled = features.contains(option)
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(when (option) {
+                        "Значок Premium" -> "👑"
+                        "Анимированные реакции" -> "✨"
+                        "Эффекты чата" -> "💬"
+                        "Расширенный профиль" -> "🪪"
+                        "Особое оформление списка чатов" -> "🎨"
+                        else -> "🔠"
+                    }, fontSize = 22.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(option, fontWeight = FontWeight.SemiBold)
+                        Text("Локальная настройка GhostGram", color = Muted, fontSize = 10.sp)
+                    }
+                    Switch(checked = enabled, onCheckedChange = { checked ->
+                        onFeatures(if (checked) features + option else features - option)
+                    })
+                }
+            }
+        }
+        item { Text("ТЕМЫ PREMIUM", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+        items(listOf("Фиолетовый неон", "Золотая корона", "Ледяной призрак", "Аметист")) { option ->
+            Card(Modifier.fillMaxWidth().clickable { onTheme(option) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (theme == option) "🔘" else "⚪")
+                    Spacer(Modifier.width(10.dp))
+                    Text(option, Modifier.weight(1f))
+                    if (theme == option) Text("Выбрано", color = Gold)
+                }
+            }
+        }
+        item {
+            Text("Это локальный Ghost Premium: он меняет только доступные настройки и внешний вид GhostGram. Он не покупает и не активирует настоящую подписку Telegram Premium и не открывает серверные функции Telegram.", color = Muted, fontSize = 11.sp)
+        }
     }
 }
 
