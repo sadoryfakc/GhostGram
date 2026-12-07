@@ -55,12 +55,12 @@ fun GhostGramApp(context: Context) {
     var collection by remember { mutableStateOf(prefs.getStringSet("collection", emptySet())?.toList() ?: emptyList()) }
     var plugins by remember { mutableStateOf(prefs.getStringSet("plugins", setOf("Переводчик", "Антиспам")) ?: setOf("Переводчик", "Антиспам")) }
     var vaultNote by remember { mutableStateOf(prefs.getString("vault_note", "") ?: "") }
-    val pages = listOf("Главная", "Чаты", "Звёзды", "Premium", "Профиль")
+    val pages = listOf("Главная", "Чаты", "Звёзды", "Premium")
     fun save(key: String, value: String) { prefs.edit().putString(key, value).apply() }
     MaterialTheme(colorScheme = darkColorScheme(background = Night, surface = Panel, primary = Purple, secondary = Gold, onBackground = Color.White, onSurface = Color.White)) {
         Scaffold(containerColor = Night, bottomBar = {
             NavigationBar(containerColor = Panel) {
-                val icons = listOf(Icons.Default.Home, Icons.Default.Chat, Icons.Default.Star, Icons.Default.Diamond, Icons.Default.Person)
+                val icons = listOf(Icons.Default.Home, Icons.Default.Chat, Icons.Default.Star, Icons.Default.Diamond)
                 pages.forEachIndexed { index, name ->
                     NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Purple.copy(alpha = .18f), unselectedIconColor = Muted, unselectedTextColor = Muted))
@@ -78,14 +78,13 @@ fun GhostGramApp(context: Context) {
                     Text("👑", fontSize = 23.sp)
                 }
                 when (page) {
-                    "Главная" -> HomeScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, { page = it }, stars)
+                    "Главная" -> HomeScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, { page = it }, stars, collection, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, vaultNote, { vaultNote = it; save("vault_note", it) })
                     "Чаты" -> ChatsScreen()
                     "Звёзды" -> CreatorScreen(
                         stars, { stars = it; prefs.edit().putInt("visual_stars", it.toInt()).apply() },
                         ton, { ton = it; prefs.edit().putFloat("visual_ton", it).apply() }
                     )
                     "Premium" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
-                    else -> ProfileScreen(collection, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, vaultNote, { vaultNote = it; save("vault_note", it) }, { page = it })
                 }
             }
         }
@@ -93,33 +92,91 @@ fun GhostGramApp(context: Context) {
 }
 
 @Composable
-private fun HomeScreen(ghost: Boolean, onGhost: (Boolean) -> Unit, go: (String) -> Unit, stars: Float) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+private fun HomeScreen(
+    ghost: Boolean,
+    onGhost: (Boolean) -> Unit,
+    go: (String) -> Unit,
+    stars: Float,
+    collection: List<String>,
+    plugins: Set<String>,
+    onPlugins: (Set<String>) -> Unit,
+    note: String,
+    onNote: (String) -> Unit
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("Добро пожаловать 👑", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("Настрой свой приватный мир.", color = Muted)
-            Spacer(Modifier.height(8.dp))
+            Text("Профиль", fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram mascot", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop); Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) { Text("Ghost Mode", fontWeight = FontWeight.Bold, fontSize = 18.sp); Text("Локальный переключатель настроек", color = Muted, fontSize = 11.sp) }
-                        Switch(checked = ghost, onCheckedChange = onGhost)
+                        Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "Аватар профиля", modifier = Modifier.size(66.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Мой GhostGram", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text("@ghost_user", color = Purple, fontSize = 13.sp)
+                            Text("Настрой свой аккаунт", color = Muted, fontSize = 11.sp)
+                        }
+                        Text("✎", color = Gold, fontSize = 23.sp)
                     }
-                    Text(if (ghost) "Включён локально" else "Выключен", color = if (ghost) Gold else Muted, fontSize = 12.sp)
+                    HorizontalDivider(color = Muted.copy(alpha = .2f), modifier = Modifier.padding(vertical = 12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column { Text("⭐ %,.0f".format(stars), color = Gold, fontWeight = FontWeight.Bold); Text("Stars · локально", color = Muted, fontSize = 10.sp) }
+                        Column(horizontalAlignment = Alignment.End) { Text("🎁 ${collection.size}", fontWeight = FontWeight.Bold); Text("Коллекция", color = Muted, fontSize = 10.sp) }
+                    }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text("ТВОИ ИНСТРУМЕНТЫ", color = Purple, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
-        item { FeatureCard("✨ Ghost AI", "Помощник и переводчик — интерфейс готовится", "Открыть") { go("Профиль") } }
-        item { FeatureCard("🎨 Ghost Creator", "Создание звёзд и коллекционных подарков", "Создать") { go("Звёзды") } }
-        item { FeatureCard("⭐ Ghost Stars Visual", "%,d декоративных звёзд".format(stars.toInt()), "Настроить") { go("Звёзды") } }
-        item { FeatureCard("🎙 Voice Changer", "Панель эффектов и настройки голоса", "Открыть") { go("Профиль") } }
-        item { FeatureCard("🧩 Ghost Plugins", "Включай и выключай локальные дополнения", "Открыть") { go("Профиль") } }
-        item { FeatureCard("🔐 Ghost Vault", "Локальная заметка в хранилище приложения", "Открыть") { go("Профиль") } }
-        item { FeatureCard("🎭 Ghost Premium", "Локальное оформление и темы", "Открыть") { go("Premium") } }
-        item { Text("Ghost Mode пока не меняет онлайн-статус Telegram. Реальная приватность появится после подключения Telegram API.", color = Muted, fontSize = 11.sp) }
+        item { Text("НАСТРОЙКИ АККАУНТА", color = Purple, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text("Ghost Mode", fontWeight = FontWeight.SemiBold); Text("Локальный переключатель приватности", color = Muted, fontSize = 10.sp) }
+                        Switch(checked = ghost, onCheckedChange = onGhost)
+                    }
+                    HorizontalDivider(color = Muted.copy(alpha = .15f))
+                    listOf("Избранное" to "Заметки и сохранённое", "Устройства" to "Сеансы приложения", "Конфиденциальность" to "Настройки Ghost Mode").forEach { (title, subtitle) ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("•", color = Gold, fontSize = 22.sp); Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Medium); Text(subtitle, color = Muted, fontSize = 10.sp) }
+                            Text("›", color = Muted, fontSize = 22.sp)
+                        }
+                        HorizontalDivider(color = Muted.copy(alpha = .15f))
+                    }
+                }
+            }
+        }
+        item { Text("ВОЗМОЖНОСТИ GHOSTGRAM", color = Purple, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+        item { FeatureCard("✨ Ghost AI", "Помощник и переводчик — подготовка", "Открыть") { } }
+        item { FeatureCard("⭐ Stars и TON", "Настрой отображаемые балансы", "Открыть") { go("Звёзды") } }
+        item { FeatureCard("🎙 Voice Changer", "Эффекты и настройки голоса", "Открыть") { } }
+        item { FeatureCard("🧩 Ghost Plugins", "${plugins.size} дополнений включено", "Настроить") { } }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("Ghost Plugins", fontWeight = FontWeight.Bold, color = Gold)
+                    listOf("Переводчик", "Антиспам", "Ghost AI", "Автоархив", "Конструктор тем").forEach { plugin ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(plugin, Modifier.weight(1f), fontSize = 13.sp)
+                            Switch(checked = plugins.contains(plugin), onCheckedChange = { enabled ->
+                                onPlugins(if (enabled) plugins + plugin else plugins - plugin)
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("Ghost Vault", fontWeight = FontWeight.Bold, color = Gold)
+                    OutlinedTextField(value = note, onValueChange = onNote, modifier = Modifier.fillMaxWidth(), label = { Text("Локальная заметка") }, minLines = 2)
+                    Text("Заметка хранится локально; шифрование ещё не реализовано.", color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
+        item { FeatureCard("👑 Ghost Premium", "Локальные функции и темы", "Открыть") { go("Premium") } }
+        item { Text("Ghost Mode пока не меняет онлайн-статус Telegram. Настоящие данные аккаунта появятся после подключения Telegram API.", color = Muted, fontSize = 10.sp) }
     }
 }
 
