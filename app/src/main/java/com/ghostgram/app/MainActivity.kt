@@ -110,36 +110,112 @@ private fun GhostHubScreen(
     ghost: Boolean, onGhost: (Boolean) -> Unit, go: (String) -> Unit,
     plugins: Set<String>, onPlugins: (Set<String>) -> Unit, note: String, onNote: (String) -> Unit
 ) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
-            Text("Центр функций", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Дополнения GhostGram — всё в одном месте", color = Muted, fontSize = 12.sp)
+    @Composable
+    fun HubRow(icon: String, title: String, subtitle: String, route: String, tag: String? = null) {
+        Row(
+            Modifier.fillMaxWidth().clickable { go(route) }.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(42.dp).background(Purple.copy(alpha = .14f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Text(icon, fontSize = 21.sp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(subtitle, color = Muted, fontSize = 11.sp)
+            }
+            if (tag != null) {
+                Surface(color = Gold.copy(alpha = .14f), shape = RoundedCornerShape(20.dp)) {
+                    Text(tag, color = Gold, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                }
+            }
+            Spacer(Modifier.width(5.dp))
+            Text("›", color = Muted, fontSize = 24.sp)
         }
-        item {
+    }
+    @Composable
+    fun HubGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(start = 5.dp, bottom = 7.dp, top = 7.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Ghost Mode", fontWeight = FontWeight.Bold)
-                        Text("Локальная настройка приватности; пока не меняет статус Telegram", color = Muted, fontSize = 10.sp)
+                Column(content = content)
+            }
+        }
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(11.dp), contentPadding = PaddingValues(bottom = 22.dp)) {
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.fillMaxWidth().padding(17.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram", modifier = Modifier.size(58.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        Spacer(Modifier.width(13.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("GHOSTGRAM", color = Gold, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Центр расширенных возможностей", color = Muted, fontSize = 11.sp)
+                        }
+                        Surface(color = Purple.copy(alpha = .18f), shape = RoundedCornerShape(20.dp)) {
+                            Text("HUB", color = Purple, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        }
                     }
-                    Switch(checked = ghost, onCheckedChange = onGhost)
+                    Spacer(Modifier.height(13.dp))
+                    Text("Настраивай Telegram-подобный клиент под себя: приватность, оформление, инструменты и дополнения — в одном месте.", fontSize = 12.sp, color = Muted)
                 }
             }
         }
-        item { FeatureCard("👻 Ghost Mode", "Настройки приватности и невидимости", "Открыть") { go("Настройки") } }
-        item { FeatureCard("🤖 Ghost AI", "Перевод, краткие пересказы и помощь с ответами", "Открыть") { go("Настройки") } }
-        item { FeatureCard("🎁 Рынок подарков", "Визуальный каталог и простой список", "Открыть") { go("Рынок") } }
-        item { FeatureCard("🎨 Theme Studio", "Цвета, фон и оформление интерфейса", "Открыть") { go("Темы") } }
-        item { FeatureCard("🧩 Ghost Plugins", "Управление дополнительными модулями", "Открыть") { go("Настройки") } }
-        item { FeatureCard("🔊 Voice Changer", "Голосовые эффекты — раздел подготовки", "Открыть") { go("Настройки") } }
-        item { FeatureCard("🔐 Ghost Vault", "Локальные заметки и хранилище", "Открыть") { go("Настройки") } }
-        item { FeatureCard("👑 Ghost Premium", "Дополнительное локальное оформление", "Открыть") { go("Настройки") } }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+            HubGroup("ПРИВАТНОСТЬ И СООБЩЕНИЯ") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("👻", fontSize = 22.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Ghost Mode", fontWeight = FontWeight.SemiBold)
+                        Text("Локальный переключатель; Telegram-статус пока не меняется", color = Muted, fontSize = 10.sp)
+                    }
+                    Switch(checked = ghost, onCheckedChange = onGhost)
+                }
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🛡️", "Ghost Privacy", "Настройки приватности и видимости", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🗂️", "История сообщений", "Локально сохранённая история и изменения", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("💬", "Настройки чатов", "Вид сообщений, папки и список диалогов", "Настройки")
+            }
+        }
+        item {
+            HubGroup("ПОДАРКИ И TELEGRAM STARS") {
+                HubRow("🎁", "Рынок подарков", "Визуальная витрина и простой список", "Рынок", "КАТАЛОГ")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("⭐", "Telegram Stars", "Реальный баланс и операции после подключения", "Рынок")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🎨", "Ghost Creator", "Создание локальных визуальных подарков и коллекции", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🏆", "Коллекция и достижения", "Твои локальные предметы и прогресс", "Настройки")
+            }
+        }
+        item {
+            HubGroup("ПЕРСОНАЛИЗАЦИЯ") {
+                HubRow("🎨", "Темы и оформление", "Цветовые схемы всего приложения", "Темы", "THEME STUDIO")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("👑", "Ghost Premium", "Дополнительные локальные эффекты и настройки", "Настройки")
+            }
+        }
+        item {
+            HubGroup("УМНЫЕ ИНСТРУМЕНТЫ") {
+                HubRow("🤖", "Ghost AI", "Переводчик, пересказ и помощь с ответами", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🔊", "Voice Changer", "Эффекты голоса и предварительное прослушивание", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🧩", "Ghost Plugins", "Включение и отключение модулей", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("🔐", "Ghost Vault", "Локальные заметки и личное хранилище", "Настройки")
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text("Быстрое управление плагинами", color = Gold, fontWeight = FontWeight.Bold)
+                    Text("БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ ПЛАГИНОВ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     listOf("Переводчик", "Антиспам", "Ghost AI", "Автоархив", "Конструктор тем").forEach { plugin ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
                             Text(plugin, Modifier.weight(1f), fontSize = 13.sp)
                             Switch(checked = plugins.contains(plugin), onCheckedChange = { enabled -> onPlugins(if (enabled) plugins + plugin else plugins - plugin) })
                         }
@@ -148,13 +224,16 @@ private fun GhostHubScreen(
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text("Ghost Vault", fontWeight = FontWeight.Bold, color = Gold)
+                    Text("GHOST VAULT", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     OutlinedTextField(value = note, onValueChange = onNote, modifier = Modifier.fillMaxWidth(), label = { Text("Локальная заметка") }, minLines = 2)
-                    Text("Заметка хранится локально; шифрование ещё не реализовано.", color = Muted, fontSize = 10.sp)
+                    Text("Заметка хранится на устройстве; шифрование ещё не реализовано.", color = Muted, fontSize = 10.sp)
                 }
             }
+        }
+        item {
+            Text("Некоторые разделы пока являются подготовленными интерфейсами. Реальные Telegram Stars, подарки, статусы, сообщения и вход появятся только после подключения официального Telegram API.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 }
