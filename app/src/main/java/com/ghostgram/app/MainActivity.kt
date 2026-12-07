@@ -27,11 +27,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Night = Color(0xFF09070F)
-private val Panel = Color(0xFF171222)
-private val Purple = Color(0xFF9B5CFF)
-private val Gold = Color(0xFFFFC857)
-private val Muted = Color(0xFFAAA2B8)
+private data class GhostPalette(val background: Color, val panel: Color, val accent: Color, val highlight: Color, val muted: Color)
+private val LocalGhostPalette = androidx.compose.runtime.staticCompositionLocalOf {
+    GhostPalette(Color(0xFF09070F), Color(0xFF171222), Color(0xFF9B5CFF), Color(0xFFFFC857), Color(0xFFAAA2B8))
+}
+private val Night: Color @Composable get() = LocalGhostPalette.current.background
+private val Panel: Color @Composable get() = LocalGhostPalette.current.panel
+private val Purple: Color @Composable get() = LocalGhostPalette.current.accent
+private val Gold: Color @Composable get() = LocalGhostPalette.current.highlight
+private val Muted: Color @Composable get() = LocalGhostPalette.current.muted
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,46 +48,111 @@ class MainActivity : ComponentActivity() {
 fun GhostGramApp(context: Context) {
     val prefs = remember { context.getSharedPreferences("ghostgram", Context.MODE_PRIVATE) }
     var page by remember { mutableStateOf("Главная") }
-    var stars by remember { mutableFloatStateOf(prefs.getInt("visual_stars", 1250).toFloat()) }
-    var ton by remember { mutableFloatStateOf(prefs.getFloat("visual_ton", 12.5f)) }
     var ghostMode by remember { mutableStateOf(prefs.getBoolean("ghost_mode", false)) }
     var theme by remember { mutableStateOf(prefs.getString("theme", "Фиолетовый неон") ?: "Фиолетовый неон") }
-    var premiumFeatures by remember { mutableStateOf(prefs.getStringSet("premium_features", setOf("Значок Premium", "Анимированные реакции", "Эффекты чата")) ?: setOf("Значок Premium", "Анимированные реакции", "Эффекты чата")) }
-    var giftName by remember { mutableStateOf(prefs.getString("gift_name", "Корона призрака") ?: "Корона призрака") }
-    var rarity by remember { mutableStateOf(prefs.getString("gift_rarity", "Эпический") ?: "Эпический") }
-    var effect by remember { mutableStateOf(prefs.getString("gift_effect", "Сияние") ?: "Сияние") }
-    var collection by remember { mutableStateOf(prefs.getStringSet("collection", emptySet())?.toList() ?: emptyList()) }
+    var premiumFeatures by remember { mutableStateOf(prefs.getStringSet("premium_features", emptySet()) ?: emptySet()) }
     var plugins by remember { mutableStateOf(prefs.getStringSet("plugins", setOf("Переводчик", "Антиспам")) ?: setOf("Переводчик", "Антиспам")) }
     var vaultNote by remember { mutableStateOf(prefs.getString("vault_note", "") ?: "") }
-    val pages = listOf("Главная", "Чаты", "Контакты", "Настройки")
+    val palette = when (theme) {
+        "Telegram Blue" -> GhostPalette(Color(0xFF17212B), Color(0xFF202B36), Color(0xFF5288C1), Color(0xFF6AB2F2), Color(0xFF9EADB9))
+        "Midnight Black" -> GhostPalette(Color(0xFF050505), Color(0xFF151515), Color(0xFF777777), Color(0xFFE0E0E0), Color(0xFF999999))
+        "Emerald" -> GhostPalette(Color(0xFF07130F), Color(0xFF10251D), Color(0xFF26A879), Color(0xFFB4E6C9), Color(0xFF9CB7AA))
+        "Rose" -> GhostPalette(Color(0xFF180C14), Color(0xFF291522), Color(0xFFD45B9B), Color(0xFFFFB4D6), Color(0xFFC0A0B1))
+        "Ocean" -> GhostPalette(Color(0xFF07121C), Color(0xFF102536), Color(0xFF269CCB), Color(0xFF8EDCFF), Color(0xFF9AB7C7))
+        "Gold" -> GhostPalette(Color(0xFF151006), Color(0xFF28200F), Color(0xFFC18A27), Color(0xFFFFD978), Color(0xFFB7A98A))
+        else -> GhostPalette(Color(0xFF09070F), Color(0xFF171222), Color(0xFF9B5CFF), Color(0xFFFFC857), Color(0xFFAAA2B8))
+    }
     fun save(key: String, value: String) { prefs.edit().putString(key, value).apply() }
-    MaterialTheme(colorScheme = darkColorScheme(background = Night, surface = Panel, primary = Purple, secondary = Gold, onBackground = Color.White, onSurface = Color.White)) {
-        Scaffold(containerColor = Night, bottomBar = {
-            NavigationBar(containerColor = Panel) {
-                val icons = listOf(Icons.Default.Home, Icons.Default.Chat, Icons.Default.People, Icons.Default.Settings)
-                pages.forEachIndexed { index, name ->
-                    NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontSize = 10.sp) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Purple.copy(alpha = .18f), unselectedIconColor = Muted, unselectedTextColor = Muted))
+    CompositionLocalProvider(LocalGhostPalette provides palette) {
+        MaterialTheme(colorScheme = darkColorScheme(background = palette.background, surface = palette.panel, primary = palette.accent, secondary = palette.highlight, onBackground = Color.White, onSurface = Color.White)) {
+            Scaffold(containerColor = Night, bottomBar = {
+                NavigationBar(containerColor = Panel) {
+                    val pages = listOf("Главная", "Контакты", "Настройки")
+                    val icons = listOf(Icons.Default.Chat, Icons.Default.People, Icons.Default.Settings)
+                    pages.forEachIndexed { index, name ->
+                        NavigationBarItem(selected = page == name || (name == "Главная" && page == "Ghost Hub"), onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontSize = 10.sp) },
+                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Purple.copy(alpha = .18f), unselectedIconColor = Muted, unselectedTextColor = Muted))
+                    }
+                }
+            }) { padding ->
+                Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { page = if (page == "Ghost Hub") "Главная" else "Ghost Hub" }) {
+                            Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram Hub", modifier = Modifier.size(40.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        }
+                        Column(Modifier.weight(1f).clickable { page = "Ghost Hub" }) {
+                            Text(if (page == "Ghost Hub") "GhostGram Hub" else "GhostGram", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(if (page == "Главная") "Нажми сюда — все функции GhostGram" else "Дополнительные возможности", color = Muted, fontSize = 11.sp)
+                        }
+                        IconButton(onClick = { page = "Ghost Hub" }) { Icon(Icons.Default.Extension, "Функции GhostGram", tint = Gold) }
+                    }
+                    when (page) {
+                        "Главная" -> ChatsScreen()
+                        "Чаты" -> ChatsScreen()
+                        "Ghost Hub" -> GhostHubScreen(
+                            ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() },
+                            { page = it }, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() },
+                            vaultNote, { vaultNote = it; save("vault_note", it) }
+                        )
+                        "Рынок" -> GiftMarketScreen()
+                        "Контакты" -> ContactsScreen()
+                        "Настройки" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
+                        "Темы" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
+                    }
                 }
             }
-        }) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-                    Spacer(Modifier.width(10.dp))
+        }
+    }
+}
+
+@Composable
+private fun GhostHubScreen(
+    ghost: Boolean, onGhost: (Boolean) -> Unit, go: (String) -> Unit,
+    plugins: Set<String>, onPlugins: (Set<String>) -> Unit, note: String, onNote: (String) -> Unit
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("Центр функций", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Дополнения GhostGram — всё в одном месте", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("GhostGram", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("Твой приватный мир", color = Muted, fontSize = 12.sp)
+                        Text("Ghost Mode", fontWeight = FontWeight.Bold)
+                        Text("Локальная настройка приватности; пока не меняет статус Telegram", color = Muted, fontSize = 10.sp)
                     }
-                    Text("👑", fontSize = 23.sp)
+                    Switch(checked = ghost, onCheckedChange = onGhost)
                 }
-                when (page) {
-                    "Главная" -> HomeScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, { page = it }, stars, collection, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, vaultNote, { vaultNote = it; save("vault_note", it) })
-                    "Чаты" -> ChatsScreen()
-                    "Рынок" -> GiftMarketScreen()
-                    "Звёзды" -> GiftMarketScreen()
-                    "Контакты" -> ContactsScreen()
-                    "Настройки" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
+            }
+        }
+        item { FeatureCard("👻 Ghost Mode", "Настройки приватности и невидимости", "Открыть") { go("Настройки") } }
+        item { FeatureCard("🤖 Ghost AI", "Перевод, краткие пересказы и помощь с ответами", "Открыть") { go("Настройки") } }
+        item { FeatureCard("🎁 Рынок подарков", "Визуальный каталог и простой список", "Открыть") { go("Рынок") } }
+        item { FeatureCard("🎨 Theme Studio", "Цвета, фон и оформление интерфейса", "Открыть") { go("Темы") } }
+        item { FeatureCard("🧩 Ghost Plugins", "Управление дополнительными модулями", "Открыть") { go("Настройки") } }
+        item { FeatureCard("🔊 Voice Changer", "Голосовые эффекты — раздел подготовки", "Открыть") { go("Настройки") } }
+        item { FeatureCard("🔐 Ghost Vault", "Локальные заметки и хранилище", "Открыть") { go("Настройки") } }
+        item { FeatureCard("👑 Ghost Premium", "Дополнительное локальное оформление", "Открыть") { go("Настройки") } }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("Быстрое управление плагинами", color = Gold, fontWeight = FontWeight.Bold)
+                    listOf("Переводчик", "Антиспам", "Ghost AI", "Автоархив", "Конструктор тем").forEach { plugin ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(plugin, Modifier.weight(1f), fontSize = 13.sp)
+                            Switch(checked = plugins.contains(plugin), onCheckedChange = { enabled -> onPlugins(if (enabled) plugins + plugin else plugins - plugin) })
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("Ghost Vault", fontWeight = FontWeight.Bold, color = Gold)
+                    OutlinedTextField(value = note, onValueChange = onNote, modifier = Modifier.fillMaxWidth(), label = { Text("Локальная заметка") }, minLines = 2)
+                    Text("Заметка хранится локально; шифрование ещё не реализовано.", color = Muted, fontSize = 10.sp)
                 }
             }
         }
@@ -289,55 +358,6 @@ private fun FeatureCard(title: String, subtitle: String, action: String, onClick
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.SemiBold); Text(subtitle, color = Muted, fontSize = 12.sp) }
             Text(action, color = Gold, fontSize = 12.sp)
-        }
-    }
-}
-
-@Composable
-private fun CreatorScreen(stars: Float, onStars: (Float) -> Unit, ton: Float, onTon: (Float) -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Text("Мои валюты", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Gold)
-            Text("Настрой отображаемые балансы GhostGram.", color = Muted)
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("⭐", fontSize = 48.sp)
-                    Text("%,d".format(stars.toInt()), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Gold)
-                    Text("TELEGRAM STARS · ВИЗУАЛЬНЫЙ БАЛАНС", color = Muted, fontSize = 10.sp)
-                    Slider(value = stars, onValueChange = onStars, valueRange = 0f..20_000_000f)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("0", color = Muted); Text("20 000 000", color = Muted)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1000f, 10000f, 100000f).forEach { amount ->
-                            OutlinedButton(onClick = { onStars(amount) }) { Text("%,d".format(amount.toInt())) }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("💎", fontSize = 48.sp)
-                    Text("%.3f TON".format(ton), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF72D7FF))
-                    Text("TON · ВИЗУАЛЬНЫЙ БАЛАНС", color = Muted, fontSize = 10.sp)
-                    Slider(value = ton, onValueChange = onTon, valueRange = 0f..10000f)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("0 TON", color = Muted); Text("10 000 TON", color = Muted)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1f, 10f, 100f, 1000f).forEach { amount ->
-                            OutlinedButton(onClick = { onTon(amount) }) { Text("$amount") }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Text("Здесь можно менять только отображаемые числа. Это декоративные балансы GhostGram: они не являются настоящими Telegram Stars или TON, не подтверждают владение средствами и не подключены к кошельку.", color = Gold, fontSize = 11.sp)
         }
     }
 }
