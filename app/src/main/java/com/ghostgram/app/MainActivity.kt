@@ -44,6 +44,7 @@ fun GhostGramApp(context: Context) {
     val prefs = remember { context.getSharedPreferences("ghostgram", Context.MODE_PRIVATE) }
     var page by remember { mutableStateOf("Главная") }
     var stars by remember { mutableFloatStateOf(prefs.getInt("visual_stars", 1250).toFloat()) }
+    var ton by remember { mutableFloatStateOf(prefs.getFloat("visual_ton", 12.5f)) }
     var ghostMode by remember { mutableStateOf(prefs.getBoolean("ghost_mode", false)) }
     var theme by remember { mutableStateOf(prefs.getString("theme", "Фиолетовый неон") ?: "Фиолетовый неон") }
     var giftName by remember { mutableStateOf(prefs.getString("gift_name", "Корона призрака") ?: "Корона призрака") }
@@ -77,10 +78,10 @@ fun GhostGramApp(context: Context) {
                 when (page) {
                     "Главная" -> HomeScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, { page = it }, stars)
                     "Чаты" -> ChatsScreen()
-                    "Звёзды" -> CreatorScreen(stars, { stars = it; prefs.edit().putInt("visual_stars", it.toInt()).apply() },
-                        giftName, { giftName = it; save("gift_name", it) }, rarity, { rarity = it; save("gift_rarity", it) },
-                        effect, { effect = it; save("gift_effect", it) }, collection,
-                        { collection = (collection + it).distinct(); prefs.edit().putStringSet("collection", collection.toSet()).apply() })
+                    "Звёзды" -> CreatorScreen(
+                        stars, { stars = it; prefs.edit().putInt("visual_stars", it.toInt()).apply() },
+                        ton, { ton = it; prefs.edit().putFloat("visual_ton", it).apply() }
+                    )
                     "Premium" -> PremiumScreen(theme) { theme = it; save("theme", it) }
                     else -> ProfileScreen(collection, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, vaultNote, { vaultNote = it; save("vault_note", it) }, { page = it })
                 }
@@ -131,38 +132,51 @@ private fun FeatureCard(title: String, subtitle: String, action: String, onClick
 }
 
 @Composable
-private fun CreatorScreen(stars: Float, onStars: (Float) -> Unit, name: String, onName: (String) -> Unit, rarity: String, onRarity: (String) -> Unit,
-                          effect: String, onEffect: (String) -> Unit, collection: List<String>, add: (String) -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun CreatorScreen(stars: Float, onStars: (Float) -> Unit, ton: Float, onTon: (Float) -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            Text("Ghost Creator", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Gold)
-            Text("Создавай локальные звёзды и подарки для своей коллекции.", color = Muted)
+            Text("Мои валюты", fontSize = 25.sp, fontWeight = FontWeight.Bold, color = Gold)
+            Text("Настрой отображаемые балансы GhostGram.", color = Muted)
         }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("⭐", fontSize = 48.sp)
                     Text("%,d".format(stars.toInt()), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Gold)
-                    Text("ДЕКОРАТИВНЫЕ GHOST STARS", color = Muted, fontSize = 10.sp)
+                    Text("TELEGRAM STARS · ВИЗУАЛЬНЫЙ БАЛАНС", color = Muted, fontSize = 10.sp)
                     Slider(value = stars, onValueChange = onStars, valueRange = 0f..20_000_000f)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("0", color = Muted); Text("20 000 000", color = Muted) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("0", color = Muted); Text("20 000 000", color = Muted)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1000f, 10000f, 100000f).forEach { amount -> OutlinedButton(onClick = { onStars(amount) }) { Text("%,d".format(amount.toInt())) } }
+                        listOf(1000f, 10000f, 100000f).forEach { amount ->
+                            OutlinedButton(onClick = { onStars(amount) }) { Text("%,d".format(amount.toInt())) }
+                        }
                     }
                 }
             }
         }
-        item { Text("Создать подарок", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-        item { OutlinedTextField(value = name, onValueChange = onName, label = { Text("Название подарка") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
-        item { Text("Редкость", color = Gold) }
-        item { ChoiceRow(listOf("Обычный", "Редкий", "Эпический", "Легендарный"), rarity, onRarity) }
-        item { Text("Эффект", color = Gold) }
-        item { ChoiceRow(listOf("Сияние", "Искры", "Неон", "Без эффекта"), effect, onEffect) }
-        item { Button(onClick = { if (name.isNotBlank()) add("🎁 $name · $rarity · $effect") }, modifier = Modifier.fillMaxWidth()) { Text("Добавить в мою коллекцию") } }
-        item { Text("Моя коллекция", fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-        if (collection.isEmpty()) item { Text("Пока пусто. Создай свой первый подарок!", color = Muted) }
-        items(collection) { item -> Card(colors = CardDefaults.cardColors(containerColor = Panel), modifier = Modifier.fillMaxWidth()) { Text(item, Modifier.padding(14.dp)) } }
-        item { Text("Это декоративные предметы GhostGram, не настоящие Telegram Stars или подарки.", color = Gold, fontSize = 11.sp) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("💎", fontSize = 48.sp)
+                    Text("%.3f TON".format(ton), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF72D7FF))
+                    Text("TON · ВИЗУАЛЬНЫЙ БАЛАНС", color = Muted, fontSize = 10.sp)
+                    Slider(value = ton, onValueChange = onTon, valueRange = 0f..10000f)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("0 TON", color = Muted); Text("10 000 TON", color = Muted)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1f, 10f, 100f, 1000f).forEach { amount ->
+                            OutlinedButton(onClick = { onTon(amount) }) { Text("$amount") }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("Здесь можно менять только отображаемые числа. Это декоративные балансы GhostGram: они не являются настоящими Telegram Stars или TON, не подтверждают владение средствами и не подключены к кошельку.", color = Gold, fontSize = 11.sp)
+        }
     }
 }
 
