@@ -55,12 +55,12 @@ fun GhostGramApp(context: Context) {
     var collection by remember { mutableStateOf(prefs.getStringSet("collection", emptySet())?.toList() ?: emptyList()) }
     var plugins by remember { mutableStateOf(prefs.getStringSet("plugins", setOf("Переводчик", "Антиспам")) ?: setOf("Переводчик", "Антиспам")) }
     var vaultNote by remember { mutableStateOf(prefs.getString("vault_note", "") ?: "") }
-    val pages = listOf("Главная", "Чаты", "Звёзды", "Premium")
+    val pages = listOf("Главная", "Чаты", "Контакты", "Настройки")
     fun save(key: String, value: String) { prefs.edit().putString(key, value).apply() }
     MaterialTheme(colorScheme = darkColorScheme(background = Night, surface = Panel, primary = Purple, secondary = Gold, onBackground = Color.White, onSurface = Color.White)) {
         Scaffold(containerColor = Night, bottomBar = {
             NavigationBar(containerColor = Panel) {
-                val icons = listOf(Icons.Default.Home, Icons.Default.Chat, Icons.Default.Star, Icons.Default.Diamond)
+                val icons = listOf(Icons.Default.Home, Icons.Default.Chat, Icons.Default.People, Icons.Default.Settings)
                 pages.forEachIndexed { index, name ->
                     NavigationBarItem(selected = page == name, onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontSize = 10.sp) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Gold, selectedTextColor = Gold, indicatorColor = Purple.copy(alpha = .18f), unselectedIconColor = Muted, unselectedTextColor = Muted))
@@ -80,11 +80,10 @@ fun GhostGramApp(context: Context) {
                 when (page) {
                     "Главная" -> HomeScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, { page = it }, stars, collection, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, vaultNote, { vaultNote = it; save("vault_note", it) })
                     "Чаты" -> ChatsScreen()
-                    "Звёзды" -> CreatorScreen(
-                        stars, { stars = it; prefs.edit().putInt("visual_stars", it.toInt()).apply() },
-                        ton, { ton = it; prefs.edit().putFloat("visual_ton", it).apply() }
-                    )
-                    "Premium" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
+                    "Рынок" -> GiftMarketScreen()
+                    "Звёзды" -> GiftMarketScreen()
+                    "Контакты" -> ContactsScreen()
+                    "Настройки" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
                 }
             }
         }
@@ -148,7 +147,8 @@ private fun HomeScreen(
         }
         item { Text("ВОЗМОЖНОСТИ GHOSTGRAM", color = Purple, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
         item { FeatureCard("✨ Ghost AI", "Помощник и переводчик — подготовка", "Открыть") { } }
-        item { FeatureCard("⭐ Stars и TON", "Настрой отображаемые балансы", "Открыть") { go("Звёзды") } }
+        item { FeatureCard("🎁 Рынок подарков", "Каталог подарков и Telegram Stars", "Открыть") { go("Рынок") }
+        item { FeatureCard("⭐ Telegram Stars", "Баланс и покупки через Telegram", "Открыть") { go("Рынок") } } }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -173,11 +173,116 @@ private fun HomeScreen(
                 }
             }
         }
-        item { FeatureCard("👑 Ghost Premium", "Локальные функции и темы", "Открыть") { go("Premium") } }
+        item { FeatureCard("👑 Ghost Premium", "Локальные функции и темы", "Открыть") { go("Настройки") } }
         item { Text("Ghost Mode пока не меняет онлайн-статус Telegram. Настоящие данные аккаунта появятся после подключения Telegram API.", color = Muted, fontSize = 10.sp) }
     }
 }
 
+@Composable
+private fun ContactsScreen() {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Контакты", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        Text("Контакты появятся после подключения Telegram.", color = Muted)
+    }
+}
+
+private data class GiftItem(val title: String, val emoji: String, val price: Int, val category: String, val rarity: String)
+
+@Composable
+private fun GiftMarketScreen() {
+    var visual by remember { mutableStateOf(true) }
+    var category by remember { mutableStateOf("Все") }
+    var selected by remember { mutableStateOf<GiftItem?>(null) }
+    val gifts = listOf(
+        GiftItem("Цветочный букет", "💐", 50, "Цветы", "Обычный"),
+        GiftItem("Плюшевый мишка", "🧸", 100, "Игрушки", "Обычный"),
+        GiftItem("Праздничный торт", "🎂", 150, "Праздник", "Редкий"),
+        GiftItem("Королевская корона", "👑", 250, "Украшения", "Эпический"),
+        GiftItem("Алмазное кольцо", "💍", 500, "Украшения", "Эпический"),
+        GiftItem("Ракета", "🚀", 750, "Особые", "Легендарный"),
+        GiftItem("Золотая звезда", "🌟", 1000, "Особые", "Легендарный"),
+        GiftItem("Подарочная коробка", "🎁", 200, "Праздник", "Редкий")
+    )
+    val shown = gifts.filter { category == "Все" || it.category == category }
+    if (selected != null) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("‹ Назад", color = Gold, modifier = Modifier.clickable { selected = null }.padding(8.dp))
+                Text("Подарок", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(35.dp))
+            Text(selected!!.emoji, fontSize = 100.sp)
+            Text(selected!!.title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(selected!!.rarity, color = Purple)
+            Text("⭐ " + selected!!.price, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = {}, enabled = false) { Text("Покупка станет доступна после подключения Telegram") }
+            Text("Пока это демонстрационный каталог. Покупка не списывает звёзды и не выдаёт подарок.", color = Muted, fontSize = 11.sp)
+        }
+    } else {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Text("Рынок подарков", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("Каталог подарков и покупки за Telegram Stars", color = Muted, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("⭐ Telegram Stars", color = Gold, fontWeight = FontWeight.Bold)
+                            Text("Баланс будет загружаться из Telegram", color = Muted, fontSize = 11.sp)
+                        }
+                        Text("—", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = visual, onClick = { visual = true }, label = { Text("Визуальный рынок") })
+                    FilterChip(selected = !visual, onClick = { visual = false }, label = { Text("Простой список") })
+                }
+            }
+            item { Text(if (visual) "ПОДБОРКА ПОДАРКОВ" else "ВСЕ ПОДАРКИ", color = Purple, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("Все", "Цветы", "Игрушки", "Праздник", "Украшения", "Особые").forEach { cat ->
+                        FilterChip(selected = category == cat, onClick = { category = cat }, label = { Text(cat, fontSize = 10.sp) })
+                    }
+                }
+            }
+            if (visual) {
+                items(shown.chunked(2)) { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        pair.forEach { gift ->
+                            Card(Modifier.weight(1f).clickable { selected = gift }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(gift.emoji, fontSize = 48.sp)
+                                    Text(gift.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text("⭐ " + gift.price, color = Gold, fontWeight = FontWeight.Bold)
+                                    Text(gift.rarity, color = Muted, fontSize = 10.sp)
+                                }
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            } else {
+                items(shown) { gift ->
+                    Row(Modifier.fillMaxWidth().clickable { selected = gift }.background(Panel, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(gift.emoji, fontSize = 30.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(gift.title, fontWeight = FontWeight.SemiBold)
+                            Text(gift.category + " · " + gift.rarity, color = Muted, fontSize = 11.sp)
+                        }
+                        Text("⭐ " + gift.price, color = Gold, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            item { Text("Важно: названия, изображения и цены здесь демонстрационные, не официальный каталог Telegram. Реальный список, точные цены, баланс и покупка оригинальных подарков будут загружаться через официальный Telegram API после подключения аккаунта.", color = Gold, fontSize = 11.sp) }
+        }
+    }
+}
 @Composable
 private fun FeatureCard(title: String, subtitle: String, action: String, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable { onClick() }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(17.dp)) {
@@ -497,6 +602,6 @@ private fun ProfileScreen(collection: List<String>, plugins: Set<String>, onPlug
         item { Text("Здесь будет переводчик, пересказ сообщений и помощь с ответами. Для настоящего AI потребуется подключение модели или сервиса.", color = Muted) }
         item { Text("Ghost Achievements", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Gold) }
         item { Text("Создано подарков: ${collection.size}  ·  Дополнения включены: ${plugins.size}", color = Muted) }
-        item { OutlinedButton(onClick = { go("Звёзды") }, modifier = Modifier.fillMaxWidth()) { Text("Открыть Ghost Creator") } }
+        item { OutlinedButton(onClick = { go("Рынок") }, modifier = Modifier.fillMaxWidth()) { Text("Открыть рынок подарков") } }
     }
 }
