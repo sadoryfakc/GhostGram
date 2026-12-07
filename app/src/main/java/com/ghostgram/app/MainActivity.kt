@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -62,7 +65,7 @@ fun GhostGramApp(context: Context) {
         }) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).background(Purple.copy(alpha = .18f), CircleShape), contentAlignment = Alignment.Center) { Text("👻", fontSize = 25.sp) }
+                    Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("GhostGram", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -95,7 +98,7 @@ private fun HomeScreen(ghost: Boolean, onGhost: (Boolean) -> Unit, go: (String) 
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("👻", fontSize = 29.sp); Spacer(Modifier.width(12.dp))
+                        Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram mascot", modifier = Modifier.size(42.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop); Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) { Text("Ghost Mode", fontWeight = FontWeight.Bold, fontSize = 18.sp); Text("Локальный переключатель настроек", color = Muted, fontSize = 11.sp) }
                         Switch(checked = ghost, onCheckedChange = onGhost)
                     }
@@ -183,7 +186,7 @@ private fun ChatsScreen() {
         samples.forEach { (title, message) ->
             Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).background(Purple.copy(alpha = .2f), CircleShape), contentAlignment = Alignment.Center) { Text("👻", fontSize = 22.sp) }
+                    Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram chat avatar", modifier = Modifier.size(44.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
                     Spacer(Modifier.width(12.dp))
                     Column { Text(title, fontWeight = FontWeight.Bold); Text(message, color = Muted, fontSize = 12.sp) }
                 }
