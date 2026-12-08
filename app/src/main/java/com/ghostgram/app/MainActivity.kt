@@ -274,7 +274,7 @@ private fun PluginCatalogScreen(plugins: Set<String>, onPlugins: (Set<String>) -
             Text("Каталог пока содержит локальные демонстрационные модули. Загрузка и запуск стороннего кода ещё не включены.", color = Muted, fontSize = 11.sp)
             Spacer(Modifier.height(12.dp))
             Button(onClick = { val n = plugin?.name.orEmpty(); onPlugins(if (plugins.contains(n)) plugins - n else plugins + n) }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
-                Text(if (plugins.contains(plugin?.name)) "Отключить модуль" else "Включить модуль")
+                Text(if (plugins.contains(plugin?.name.orEmpty())) "Отключить модуль" else "Включить модуль")
             }
         }
         return
