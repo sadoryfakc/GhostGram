@@ -97,7 +97,7 @@ fun GhostGramApp(context: Context) {
                     }
                     when (page) {
                         "Главная" -> ChatsScreen()
-                        "Чаты" -> ChatsScreen()
+                        "Чаты" -> ChatsScreen(context, deletedArchiveEnabled)
                         "Ghost Hub" -> GhostHubScreen(
                             ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() },
                             { page = it }, plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() },
