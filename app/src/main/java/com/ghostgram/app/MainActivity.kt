@@ -109,6 +109,7 @@ fun GhostGramApp(context: Context) {
                         )
                         "Рынок" -> GiftMarketScreen()
                         "Плагины" -> PluginCatalogScreen(plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, pluginRepos, { pluginRepos = it; prefs.edit().putStringSet("plugin_repos", it).apply() })
+                        "Вход в Telegram" -> TelegramLoginScreen()
                         "Удалённые сообщения" -> DeletedMessagesScreen(context, deletedArchiveEnabled, { enabled -> deletedArchiveEnabled = enabled; prefs.edit().putBoolean("deleted_archive_enabled", enabled).apply() })
                         "Контакты" -> ContactsScreen()
                         "AyuGram" -> AyuGramSettingsScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, deletedArchiveEnabled, { deletedArchiveEnabled = it; prefs.edit().putBoolean("deleted_archive_enabled", it).apply() }, theme, { theme = it; save("theme", it) })
@@ -191,6 +192,8 @@ private fun GhostHubScreen(
                 }
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
                 HubRow("🛡️", "Ghost Privacy", "Настройки приватности и видимости", "Настройки")
+                HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
+                HubRow("📱", "Войти в Telegram", "Подключение аккаунта по номеру телефона", "Вход в Telegram", "SETUP")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
                 HubRow("🗑️", "Удалённые сообщения", "Архив сообщений, удалённых после сохранения", "Удалённые сообщения", "BETA")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
@@ -867,5 +870,94 @@ private fun ProfileScreen(collection: List<String>, plugins: Set<String>, onPlug
         item { Text("Ghost Achievements", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Gold) }
         item { Text("Создано подарков: ${collection.size}  ·  Дополнения включены: ${plugins.size}", color = Muted) }
         item { OutlinedButton(onClick = { go("Рынок") }, modifier = Modifier.fillMaxWidth()) { Text("Открыть рынок подарков") } }
+    }
+}
+
+
+@Composable
+private fun TelegramLoginScreen() {
+    var step by remember { mutableStateOf(0) }
+    var country by remember { mutableStateOf("Германия") }
+    var dialCode by remember { mutableStateOf("+49") }
+    var phone by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val countries = listOf("Германия" to "+49", "Россия" to "+7", "Украина" to "+380", "Польша" to "+48", "США" to "+1", "Великобритания" to "+44")
+
+    LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
+        item {
+            Text("Вход в Telegram", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Подключи свой Telegram-аккаунт к GhostGram", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Image(painter = painterResource(R.drawable.ghostgram_avatar), contentDescription = "GhostGram", modifier = Modifier.size(48.dp).clip(CircleShape), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("GHOSTGRAM LOGIN", color = Gold, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                            Text("Официальная авторизация Telegram", color = Muted, fontSize = 10.sp)
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf("Номер", "Код", "2FA").forEachIndexed { index, label ->
+                            Surface(color = if (step == index) Purple.copy(alpha = .25f) else Night, shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f)) {
+                                Text(label, color = if (step == index) Gold else Muted, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 9.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                    when (step) {
+                        0 -> {
+                            Text("Выбери страну и введи номер телефона, привязанный к Telegram.", fontSize = 13.sp)
+                            var expanded by remember { mutableStateOf(false) }
+                            Box {
+                                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text("$country ($dialCode)")
+                                    Spacer(Modifier.weight(1f))
+                                    Icon(Icons.Default.ArrowDropDown, contentDescription = "Выбрать страну")
+                                }
+                                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                                    countries.forEach { option ->
+                                        DropdownMenuItem(text = { Text(option.first + "  " + option.second) }, onClick = {
+                                            country = option.first
+                                            dialCode = option.second
+                                            expanded = false
+                                        })
+                                    }
+                                }
+                            }
+                            OutlinedTextField(value = phone, onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == ' ' || ch == '-' } }, modifier = Modifier.fillMaxWidth(), label = { Text("Номер телефона") }, leadingIcon = { Text(dialCode, color = Gold, modifier = Modifier.padding(start = 8.dp)) }, placeholder = { Text("123 456 7890") }, singleLine = true)
+                            Button(onClick = { if (phone.count { it.isDigit() } >= 6) step = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Продолжить") }
+                        }
+                        1 -> {
+                            Text("Экран для кода подтверждения Telegram.", fontSize = 13.sp)
+                            OutlinedTextField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(8) }, modifier = Modifier.fillMaxWidth(), label = { Text("Код подтверждения") }, singleLine = true)
+                            Button(onClick = { if (code.length >= 4) step = 2 }, modifier = Modifier.fillMaxWidth()) { Text("Продолжить") }
+                            TextButton(onClick = { step = 0 }) { Text("Изменить номер") }
+                        }
+                        else -> {
+                            Text("Если включена двухэтапная проверка, здесь вводится пароль 2FA.", fontSize = 13.sp)
+                            OutlinedTextField(value = password, onValueChange = { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Пароль двухэтапной проверки") }, singleLine = true)
+                            Button(onClick = { }, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Авторизация пока не подключена") }
+                            TextButton(onClick = { step = 1 }) { Text("Назад к коду") }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Night), shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .35f))) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = Gold)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Безопасное подключение", color = Gold, fontWeight = FontWeight.Bold)
+                    }
+                    Text("Это подготовленный интерфейс. Настоящая отправка кода и проверка пароля пока не включены: Telegram временно ограничил создание API-приложения. Для реального входа подключим TDLib и официальные api_id/api_hash.", color = Muted, fontSize = 11.sp)
+                    Text("Не отправляй коды и пароль 2FA никому. Не присылай их и в этот чат.", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
