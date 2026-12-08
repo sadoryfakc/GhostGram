@@ -52,7 +52,6 @@ fun GhostGramApp(context: Context) {
     var page by remember { mutableStateOf("Главная") }
     var ghostMode by remember { mutableStateOf(prefs.getBoolean("ghost_mode", false)) }
     var theme by remember { mutableStateOf(prefs.getString("theme", "Фиолетовый неон") ?: "Фиолетовый неон") }
-    var premiumFeatures by remember { mutableStateOf(prefs.getStringSet("premium_features", emptySet()) ?: emptySet()) }
     var plugins by remember { mutableStateOf(prefs.getStringSet("plugins", setOf("Переводчик", "Антиспам")) ?: setOf("Переводчик", "Антиспам")) }
     var vaultNote by remember { mutableStateOf(prefs.getString("vault_note", "") ?: "") }
     var deletedArchiveEnabled by remember { mutableStateOf(prefs.getBoolean("deleted_archive_enabled", true)) }
@@ -70,7 +69,7 @@ fun GhostGramApp(context: Context) {
         MaterialTheme(colorScheme = darkColorScheme(background = palette.background, surface = palette.panel, primary = palette.accent, secondary = palette.highlight, onBackground = Color.White, onSurface = Color.White)) {
             Scaffold(containerColor = Night, bottomBar = {
                 NavigationBar(containerColor = Panel) {
-                    val pages = listOf("Главная", "Контакты", "Настройки")
+                    val pages = listOf("Главная", "Контакты", "AyuGram")
                     val icons = listOf(Icons.Default.Chat, Icons.Default.People, Icons.Default.Settings)
                     pages.forEachIndexed { index, name ->
                         NavigationBarItem(selected = page == name || (name == "Главная" && page == "Ghost Hub"), onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontSize = 10.sp) },
@@ -108,8 +107,9 @@ fun GhostGramApp(context: Context) {
                         "Рынок" -> GiftMarketScreen()
                         "Удалённые сообщения" -> DeletedMessagesScreen(context, deletedArchiveEnabled, { enabled -> deletedArchiveEnabled = enabled; prefs.edit().putBoolean("deleted_archive_enabled", enabled).apply() })
                         "Контакты" -> ContactsScreen()
-                        "Настройки" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
-                        "Темы" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
+                        "AyuGram" -> AyuGramSettingsScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, deletedArchiveEnabled, { deletedArchiveEnabled = it; prefs.edit().putBoolean("deleted_archive_enabled", it).apply() }, theme, { theme = it; save("theme", it) })
+                        "Настройки" -> AyuGramSettingsScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, deletedArchiveEnabled, { deletedArchiveEnabled = it; prefs.edit().putBoolean("deleted_archive_enabled", it).apply() }, theme, { theme = it; save("theme", it) })
+                        "Темы" -> AyuGramSettingsScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, deletedArchiveEnabled, { deletedArchiveEnabled = it; prefs.edit().putBoolean("deleted_archive_enabled", it).apply() }, theme, { theme = it; save("theme", it) })
                     }
                 }
             }
@@ -208,7 +208,6 @@ private fun GhostHubScreen(
             HubGroup("ПЕРСОНАЛИЗАЦИЯ") {
                 HubRow("🎨", "Темы и оформление", "Цветовые схемы всего приложения", "Темы", "THEME STUDIO")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
-                HubRow("👑", "Ghost Premium", "Дополнительные локальные эффекты и настройки", "Настройки")
             }
         }
         item {
@@ -615,66 +614,73 @@ private fun ChatsScreen(context: Context, archiveEnabled: Boolean) {
 }
 
 @Composable
-private fun PremiumScreen(
+private fun AyuGramSettingsScreen(
+    ghostMode: Boolean,
+    onGhostMode: (Boolean) -> Unit,
+    archiveEnabled: Boolean,
+    onArchive: (Boolean) -> Unit,
     theme: String,
-    onTheme: (String) -> Unit,
-    features: Set<String>,
-    onFeatures: (Set<String>) -> Unit
+    onTheme: (String) -> Unit
 ) {
-    val options = listOf("Значок Premium", "Анимированные реакции", "Эффекты чата", "Расширенный профиль", "Особое оформление списка чатов", "Крупный текст интерфейса")
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    var hideRead by remember { mutableStateOf(false) }
+    var hideTyping by remember { mutableStateOf(false) }
+    var hideOnline by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(true) }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF241638)), shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("👑", fontSize = 48.sp)
-                    Text("GHOSTGRAM", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Gold)
-                    Text("Твой особый стиль. Твои правила.", color = Color.White)
-                    Spacer(Modifier.height(10.dp))
-                    Surface(color = Gold.copy(alpha = .16f), shape = RoundedCornerShape(30.dp)) {
-                        Text("АКТИВЕН ЛОКАЛЬНО", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
-                    }
-                    Text("Настройки Premium сохраняются на этом устройстве.", color = Muted, fontSize = 11.sp)
-                }
-            }
+            Text("AyuGram", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Дополнительные настройки приватности и поведения клиента", color = Muted, fontSize = 12.sp)
         }
-        item { Text("ПРЕМИУМ-ВОЗМОЖНОСТИ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-        items(options) { option ->
-            val enabled = features.contains(option)
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(when (option) {
-                        "Значок Premium" -> "👑"
-                        "Анимированные реакции" -> "✨"
-                        "Эффекты чата" -> "💬"
-                        "Расширенный профиль" -> "🪪"
-                        "Особое оформление списка чатов" -> "🎨"
-                        else -> "🔠"
-                    }, fontSize = 22.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(option, fontWeight = FontWeight.SemiBold)
-                        Text("Локальная настройка GhostGram", color = Muted, fontSize = 10.sp)
-                    }
-                    Switch(checked = enabled, onCheckedChange = { checked ->
-                        onFeatures(if (checked) features + option else features - option)
-                    })
-                }
-            }
-        }
-        item { Text("ТЕМЫ И ОФОРМЛЕНИЕ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-        items(listOf("Фиолетовый неон", "Telegram Blue", "Midnight Black", "Emerald", "Rose", "Ocean", "Gold")) { option ->
-            Card(Modifier.fillMaxWidth().clickable { onTheme(option) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (theme == option) "🔘" else "⚪")
-                    Spacer(Modifier.width(10.dp))
-                    Text(option, Modifier.weight(1f))
-                    if (theme == option) Text("Выбрано", color = Gold)
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Text("ПРИЗРАЧНЫЙ РЕЖИМ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    SettingSwitch("Ghost Mode", "Общий переключатель приватных функций", ghostMode, onGhostMode)
+                    HorizontalDivider(color = Muted.copy(alpha = .14f))
+                    SettingSwitch("Не отправлять отметку о прочтении", "Будет работать только при поддержке Telegram API", hideRead, { hideRead = it })
+                    SettingSwitch("Скрывать статус набора текста", "Пока визуальная настройка; требует интеграции", hideTyping, { hideTyping = it })
+                    SettingSwitch("Скрывать онлайн-статус", "Не меняет серверный статус без подключения API", hideOnline, { hideOnline = it })
                 }
             }
         }
         item {
-            Text("Это локальный Ghost Premium: он меняет только доступные настройки и внешний вид GhostGram. Он не покупает и не активирует настоящую подписку Telegram Premium и не открывает серверные функции Telegram.", color = Muted, fontSize = 11.sp)
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Text("СООБЩЕНИЯ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    SettingSwitch("Архив удалённых сообщений", "Сохранять локально демо-сообщения до удаления", archiveEnabled, onArchive)
+                    SettingSwitch("Подтверждать удаление", "Защита от случайного удаления в интерфейсе", confirmDelete, { confirmDelete = it })
+                }
+            }
         }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Text("ОФОРМЛЕНИЕ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    listOf("Фиолетовый неон", "Telegram Blue", "Midnight Black", "Emerald", "Rose", "Ocean", "Gold").forEach { option ->
+                        Row(Modifier.fillMaxWidth().clickable { onTheme(option) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (theme == option) "🔘" else "⚪")
+                            Spacer(Modifier.width(10.dp))
+                            Text(option, Modifier.weight(1f))
+                            if (theme == option) Text("Выбрано", color = Gold, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("Важно: переключатели приватности показаны как интерфейс будущей интеграции. Пока Telegram API не подключён, они не могут менять реальные отметки прочтения, набор текста или онлайн-статус.", color = Muted, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitch(title: String, subtitle: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onChecked)
     }
 }
 
