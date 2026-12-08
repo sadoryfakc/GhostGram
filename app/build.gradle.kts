@@ -25,8 +25,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "TELEGRAM_API_ID", "\\\"$telegramApiId\\\"")
-        buildConfigField("String", "TELEGRAM_API_HASH", "\\\"$telegramApiHash\\\"")
+        buildConfigField("String", "TELEGRAM_API_ID", "\"$telegramApiId\"")
+        buildConfigField("String", "TELEGRAM_API_HASH", "\"$telegramApiHash\"")
     }
     buildFeatures { buildConfig = true }
     compileOptions {
