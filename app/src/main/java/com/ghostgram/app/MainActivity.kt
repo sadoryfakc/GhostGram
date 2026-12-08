@@ -55,6 +55,7 @@ fun GhostGramApp(context: Context) {
     var ghostMode by remember { mutableStateOf(prefs.getBoolean("ghost_mode", false)) }
     var theme by remember { mutableStateOf(prefs.getString("theme", "Фиолетовый неон") ?: "Фиолетовый неон") }
     var plugins by remember { mutableStateOf(prefs.getStringSet("plugins", setOf("Переводчик", "Антиспам")) ?: setOf("Переводчик", "Антиспам")) }
+    var pluginRepos by remember { mutableStateOf(prefs.getStringSet("plugin_repos", emptySet()) ?: emptySet()) }
     var vaultNote by remember { mutableStateOf(prefs.getString("vault_note", "") ?: "") }
     var deletedArchiveEnabled by remember { mutableStateOf(prefs.getBoolean("deleted_archive_enabled", true)) }
     val palette = when (theme) {
@@ -107,6 +108,7 @@ fun GhostGramApp(context: Context) {
                             vaultNote, { vaultNote = it; save("vault_note", it) }
                         )
                         "Рынок" -> GiftMarketScreen()
+                        "Плагины" -> PluginCatalogScreen(plugins, { plugins = it; prefs.edit().putStringSet("plugins", it).apply() }, pluginRepos, { pluginRepos = it; prefs.edit().putStringSet("plugin_repos", it).apply() })
                         "Удалённые сообщения" -> DeletedMessagesScreen(context, deletedArchiveEnabled, { enabled -> deletedArchiveEnabled = enabled; prefs.edit().putBoolean("deleted_archive_enabled", enabled).apply() })
                         "Контакты" -> ContactsScreen()
                         "AyuGram" -> AyuGramSettingsScreen(ghostMode, { ghostMode = it; prefs.edit().putBoolean("ghost_mode", it).apply() }, deletedArchiveEnabled, { deletedArchiveEnabled = it; prefs.edit().putBoolean("deleted_archive_enabled", it).apply() }, theme, { theme = it; save("theme", it) })
@@ -218,22 +220,9 @@ private fun GhostHubScreen(
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
                 HubRow("🔊", "Voice Changer", "Эффекты голоса и предварительное прослушивание", "Настройки")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
-                HubRow("🧩", "Ghost Plugins", "Включение и отключение модулей", "Настройки")
+                HubRow("🧩", "Ghost Plugins", "Каталог, категории, репозитории и управление модулями", "Плагины")
                 HorizontalDivider(color = Muted.copy(alpha = .12f), modifier = Modifier.padding(horizontal = 12.dp))
                 HubRow("🔐", "Ghost Vault", "Локальные заметки и личное хранилище", "Настройки")
-            }
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text("БЫСТРЫЕ ПЕРЕКЛЮЧАТЕЛИ ПЛАГИНОВ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    listOf("Переводчик", "Антиспам", "Ghost AI", "Автоархив", "Конструктор тем").forEach { plugin ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
-                            Text(plugin, Modifier.weight(1f), fontSize = 13.sp)
-                            Switch(checked = plugins.contains(plugin), onCheckedChange = { enabled -> onPlugins(if (enabled) plugins + plugin else plugins - plugin) })
-                        }
-                    }
-                }
             }
         }
         item {
@@ -248,6 +237,104 @@ private fun GhostHubScreen(
         item {
             Text("Некоторые разделы пока являются подготовленными интерфейсами. Реальные Telegram Stars, подарки, статусы, сообщения и вход появятся только после подключения официального Telegram API.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 4.dp))
         }
+    }
+}
+
+
+private data class GhostPluginInfo(val id: String, val name: String, val description: String, val category: String, val version: String, val permissions: String)
+
+@Composable
+private fun PluginCatalogScreen(plugins: Set<String>, onPlugins: (Set<String>) -> Unit, repositories: Set<String>, onRepositories: (Set<String>) -> Unit) {
+    val catalog = listOf(
+        GhostPluginInfo("translator", "Переводчик", "Перевод выбранного текста.", "Инструменты", "1.0.0", "Только выбранный текст"),
+        GhostPluginInfo("anti_spam", "Антиспам", "Подсветка подозрительных ссылок и повторов.", "Безопасность", "1.0.0", "Локальный анализ текста"),
+        GhostPluginInfo("ghost_ai", "Ghost AI", "Пересказ и помощь с формулировками.", "Инструменты", "0.9.0", "Только выбранный текст"),
+        GhostPluginInfo("chat_tweaks", "Chat Tweaks", "Дополнительные настройки списка чатов.", "Оформление", "1.0.0", "Настройки интерфейса"),
+        GhostPluginInfo("media_tools", "Media Tools", "Действия с выбранными медиафайлами.", "Медиа", "0.8.0", "Только выбранные файлы"),
+        GhostPluginInfo("smart_archive", "Smart Archive", "Сортировка локальных заметок и архивов.", "Инструменты", "1.0.0", "Локальное хранилище GhostGram")
+    )
+    var category by remember { mutableStateOf("Все") }
+    var repoUrl by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<GhostPluginInfo?>(null) }
+    val categories = listOf("Все", "Инструменты", "Безопасность", "Оформление", "Медиа")
+    val shown = catalog.filter { category == "Все" || it.category == category }
+    if (selected != null) {
+        val plugin = selected
+        Column(Modifier.fillMaxSize()) {
+            Text("‹ Каталог плагинов", color = Gold, modifier = Modifier.clickable { selected = null }.padding(vertical = 10.dp))
+            Text(plugin?.name.orEmpty(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Версия " + plugin?.version + " · " + plugin?.category, color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(plugin?.description.orEmpty())
+            Spacer(Modifier.height(16.dp))
+            Text("ЗАПРАШИВАЕМЫЕ ДОСТУПЫ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Text(plugin?.permissions.orEmpty(), color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(18.dp))
+            Text("Каталог пока содержит локальные демонстрационные модули. Загрузка и запуск стороннего кода ещё не включены.", color = Muted, fontSize = 11.sp)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = { val n = plugin?.name.orEmpty(); onPlugins(if (plugins.contains(n)) plugins - n else plugins + n) }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                Text(if (plugins.contains(plugin?.name)) "Отключить модуль" else "Включить модуль")
+            }
+        }
+        return
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Text("GHOST PLUGINS", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Модули, расширения и источники дополнений", color = Muted, fontSize = 11.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(plugins.size.toString() + " включено · " + catalog.size + " в каталоге", color = Gold, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                categories.forEach { item -> FilterChip(selected = category == item, onClick = { category = item }, label = { Text(item) }) }
+            }
+        }
+        items(shown, key = { it.id }) { p ->
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().clickable { selected = p }) {
+                Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(42.dp).background(Purple.copy(alpha = .16f), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                        Text(when(p.category) { "Безопасность" -> "🛡️"; "Оформление" -> "🎨"; "Медиа" -> "🎬"; else -> "🧩" }, fontSize = 20.sp)
+                    }
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(p.name, fontWeight = FontWeight.SemiBold)
+                        Text(p.description, color = Muted, fontSize = 10.sp, maxLines = 2)
+                        Text("v" + p.version + " · " + p.category, color = Gold, fontSize = 9.sp)
+                    }
+                    Switch(checked = plugins.contains(p.name), onCheckedChange = { onPlugins(if (it) plugins + p.name else plugins - p.name) })
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("РЕПОЗИТОРИИ ПЛАГИНОВ", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text("Добавляй HTTPS-источники для будущей синхронизации каталога.", color = Muted, fontSize = 10.sp)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(value = repoUrl, onValueChange = { repoUrl = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("HTTPS URL репозитория") })
+                    Button(onClick = {
+                        val url = repoUrl.trim()
+                        if (url.startsWith("https://") && url.length > 12) { onRepositories(repositories + url); repoUrl = ""; message = "Источник сохранён на устройстве" }
+                        else message = "Нужен корректный HTTPS-адрес"
+                    }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("Добавить источник") }
+                    if (message.isNotBlank()) Text(message, color = Gold, fontSize = 10.sp)
+                    repositories.forEach { url ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(url, Modifier.weight(1f), color = Muted, fontSize = 10.sp, maxLines = 2)
+                            IconButton(onClick = { onRepositories(repositories - url) }) { Icon(Icons.Default.Delete, contentDescription = "Удалить источник", tint = Muted) }
+                        }
+                    }
+                    Text("Сейчас URL сохраняются локально. Скачивание, SHA-256-проверка и установка будут отдельным этапом.", color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
+        item { Text("Перед установкой расширение должно показывать автора, версию, совместимость, контрольную сумму и запрашиваемые разрешения.", color = Muted, fontSize = 10.sp) }
     }
 }
 
