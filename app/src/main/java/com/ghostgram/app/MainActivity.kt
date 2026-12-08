@@ -321,10 +321,78 @@ private fun DeletedMessagesScreen(context: Context, enabled: Boolean, onEnabled:
 
 @Composable
 private fun ContactsScreen() {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Контакты", fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text("Контакты появятся после подключения Telegram.", color = Muted)
+    val contacts = listOf(
+        Triple("Александр", "Был недавно", "А"),
+        Triple("Мария", "В сети в демо-режиме", "М"),
+        Triple("GhostGram Новости", "Канал · обновления проекта", "G"),
+        Triple("Команда GhostGram", "Группа · идеи и предложения", "К"),
+        Triple("Избранное", "Личные заметки", "★")
+    )
+    var query by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val visible = contacts.filter { it.first.contains(query, ignoreCase = true) }
+    if (selected != null) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("‹ Назад", color = Gold, modifier = Modifier.clickable { selected = null }.padding(8.dp))
+                Text("Контакт", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(36.dp))
+            Box(Modifier.size(92.dp).background(Purple.copy(alpha = .2f), CircleShape), contentAlignment = Alignment.Center) {
+                Text(contacts.first { it.first == selected }.third, color = Gold, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(selected ?: "", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("Профиль-пример · данные Telegram ещё не подключены", color = Muted, fontSize = 11.sp)
+            Spacer(Modifier.height(22.dp))
+            Button(onClick = { selected = null }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                Text("Вернуться к контактам")
+            }
+        }
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Text("Контакты", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Люди и пространства", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = query, onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                placeholder = { Text("Поиск контактов") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Очистить")
+                    }
+                },
+                shape = RoundedCornerShape(24.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(visible, key = { it.first }) { contact ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { selected = contact.first }.padding(vertical = 10.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(50.dp).background(Panel, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(contact.third, color = Gold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(contact.first, fontWeight = FontWeight.SemiBold)
+                            Text(contact.second, color = Muted, fontSize = 11.sp)
+                        }
+                        Icon(Icons.Default.ChevronRight, contentDescription = "Открыть", tint = Muted)
+                    }
+                    HorizontalDivider(color = Panel)
+                }
+                if (visible.isEmpty()) item {
+                    Text("Контакты не найдены", color = Muted, modifier = Modifier.padding(18.dp))
+                }
+                item {
+                    Text("Это демонстрационные записи. Реальные контакты и статусы появятся после подключения Telegram.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(vertical = 12.dp))
+                }
+            }
+        }
     }
 }
 
