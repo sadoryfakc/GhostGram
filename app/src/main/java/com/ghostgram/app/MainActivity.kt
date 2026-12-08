@@ -69,7 +69,7 @@ fun GhostGramApp(context: Context) {
         MaterialTheme(colorScheme = darkColorScheme(background = palette.background, surface = palette.panel, primary = palette.accent, secondary = palette.highlight, onBackground = Color.White, onSurface = Color.White)) {
             Scaffold(containerColor = Night, bottomBar = {
                 NavigationBar(containerColor = Panel) {
-                    val pages = listOf("Главная", "Контакты", "AyuGram")
+                    val pages = listOf("Главная", "Контакты", "Настройки")
                     val icons = listOf(Icons.Default.Chat, Icons.Default.People, Icons.Default.Settings)
                     pages.forEachIndexed { index, name ->
                         NavigationBarItem(selected = page == name || (name == "Главная" && page == "Ghost Hub"), onClick = { page = name }, icon = { Icon(icons[index], name) }, label = { Text(name, fontSize = 10.sp) },
@@ -90,7 +90,7 @@ fun GhostGramApp(context: Context) {
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text("GhostGram", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                    Text(if (page == "Ghost Hub") "Все дополнительные функции" else "Открыть центр возможностей", color = Muted, fontSize = 10.sp)
+                                    Text(if (page == "Ghost Hub") "Дополнительные функции" else "Кнопка GhostGram · настройки и функции", color = Muted, fontSize = 10.sp)
                                 }
                                 Icon(Icons.Default.Extension, "Открыть GhostGram", tint = Gold)
                             }
@@ -628,7 +628,7 @@ private fun AyuGramSettingsScreen(
     var confirmDelete by remember { mutableStateOf(true) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Text("AyuGram", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Настройки GhostGram", fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Дополнительные настройки приватности и поведения клиента", color = Muted, fontSize = 12.sp)
         }
         item {
