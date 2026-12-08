@@ -1,3 +1,16 @@
+import java.util.Properties
+
+val localProperties = Properties().apply {
+    val localFile = rootProject.file("local.properties")
+    if (localFile.exists()) localFile.inputStream().use { load(it) }
+}
+val telegramApiId = providers.environmentVariable("TELEGRAM_API_ID")
+    .orElse(localProperties.getProperty("TELEGRAM_API_ID", ""))
+    .get()
+val telegramApiHash = providers.environmentVariable("TELEGRAM_API_HASH")
+    .orElse(localProperties.getProperty("TELEGRAM_API_HASH", ""))
+    .get()
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,7 +25,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "TELEGRAM_API_ID", "\\\"$telegramApiId\\\"")
+        buildConfigField("String", "TELEGRAM_API_HASH", "\\\"$telegramApiHash\\\"")
     }
+    buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
