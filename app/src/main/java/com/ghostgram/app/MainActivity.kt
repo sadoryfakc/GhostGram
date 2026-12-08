@@ -8,6 +8,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -537,7 +539,7 @@ private fun ChatsScreen(context: Context, archiveEnabled: Boolean) {
         DemoMessage("Сообщения пока хранятся только в этом экране.", false, "12:42")
     ) }
     val filteredChats = chats.filter {
-        (category == "Все" || it.kind == category) &&
+        (category == "Все" || (category == "Непрочитанные" && it.unread > 0) || it.kind == category) &&
             (it.title.contains(search, ignoreCase = true) || it.preview.contains(search, ignoreCase = true))
     }
 
@@ -552,12 +554,17 @@ private fun ChatsScreen(context: Context, archiveEnabled: Boolean) {
                 value = search, onValueChange = { search = it },
                 modifier = Modifier.fillMaxWidth(), singleLine = true,
                 placeholder = { Text("Поиск сообщений и чатов") },
-                leadingIcon = { Text("⌕", fontSize = 22.sp) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (search.isNotEmpty()) IconButton(onClick = { search = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Очистить поиск")
+                    }
+                },
                 shape = RoundedCornerShape(24.dp)
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf("Все", "Личные", "Группы", "Каналы").forEach { label ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                listOf("Все", "Непрочитанные", "Личные", "Группы", "Каналы").forEach { label ->
                     FilterChip(
                         selected = category == label,
                         onClick = { category = label },
