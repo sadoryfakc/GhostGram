@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
 
 private data class GhostPalette(val background: Color, val panel: Color, val accent: Color, val highlight: Color, val muted: Color)
 private val LocalGhostPalette = androidx.compose.runtime.staticCompositionLocalOf {
@@ -104,7 +106,7 @@ fun GhostGramApp(context: Context) {
                             vaultNote, { vaultNote = it; save("vault_note", it) }
                         )
                         "Рынок" -> GiftMarketScreen()
-                        "Удалённые сообщения" -> DeletedMessagesScreen(deletedArchiveEnabled, { enabled -> deletedArchiveEnabled = enabled; prefs.edit().putBoolean("deleted_archive_enabled", enabled).apply() })
+                        "Удалённые сообщения" -> DeletedMessagesScreen(context, deletedArchiveEnabled, { enabled -> deletedArchiveEnabled = enabled; prefs.edit().putBoolean("deleted_archive_enabled", enabled).apply() })
                         "Контакты" -> ContactsScreen()
                         "Настройки" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
                         "Темы" -> PremiumScreen(theme, { theme = it; save("theme", it) }, premiumFeatures) { updated -> premiumFeatures = updated; prefs.edit().putStringSet("premium_features", updated).apply() }
@@ -248,8 +250,26 @@ private fun GhostHubScreen(
     }
 }
 
+private fun saveDeletedMessage(context: Context, chat: String, message: String) {
+    val prefs = context.getSharedPreferences("ghostgram", Context.MODE_PRIVATE)
+    val existing = runCatching { JSONArray(prefs.getString("deleted_messages", "[]")) }.getOrElse { JSONArray() }
+    existing.put(JSONObject().put("chat", chat).put("message", message).put("saved_at", System.currentTimeMillis()))
+    prefs.edit().putString("deleted_messages", existing.toString()).apply()
+}
+
 @Composable
-private fun DeletedMessagesScreen(enabled: Boolean, onEnabled: (Boolean) -> Unit) {
+private fun DeletedMessagesScreen(context: Context, enabled: Boolean, onEnabled: (Boolean) -> Unit) {
+    val prefs = remember(context) { context.getSharedPreferences("ghostgram", Context.MODE_PRIVATE) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val archived = remember(refresh) {
+        runCatching {
+            val array = JSONArray(prefs.getString("deleted_messages", "[]"))
+            List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                Triple(item.optString("chat"), item.optString("message"), item.optLong("saved_at"))
+            }.reversed()
+        }.getOrDefault(emptyList())
+    }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Text("Удалённые сообщения", fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -259,32 +279,46 @@ private fun DeletedMessagesScreen(enabled: Boolean, onEnabled: (Boolean) -> Unit
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Сохранять входящие сообщения", fontWeight = FontWeight.SemiBold)
-                        Text("Будущая функция архивации до удаления", color = Muted, fontSize = 11.sp)
+                        Text("Сохранять сообщения в демо-чатах", fontWeight = FontWeight.SemiBold)
+                        Text("Копия сохраняется на устройстве до отметки удаления", color = Muted, fontSize = 11.sp)
                     }
                     Switch(checked = enabled, onCheckedChange = onEnabled)
                 }
             }
         }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("🗑️", fontSize = 48.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Архив пока пуст", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (enabled) "Когда будет подключён Telegram, GhostGram сможет сохранять локальную копию поддерживаемых входящих сообщений и показывать её здесь, если сообщение позже удалят."
-                        else "Сохранение отключено. Новые сообщения не должны добавляться в локальный архив.",
-                        color = Muted, fontSize = 12.sp
-                    )
+        item { Text("СОХРАНЁННЫЕ СООБЩЕНИЯ · ${archived.size}", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp) }
+        if (archived.isEmpty()) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("🗑️", fontSize = 44.sp)
+                        Text("Архив пока пуст", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Открой демонстрационный чат, удержи входящее сообщение и выбери «Удалить сообщение». Если архив включён, копия появится здесь.", color = Muted, fontSize = 12.sp)
+                    }
+                }
+            }
+        } else {
+            items(archived.size) { index ->
+                val entry = archived[index]
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(entry.first, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Text(java.text.SimpleDateFormat("dd.MM.yy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(entry.third)), color = Muted, fontSize = 10.sp)
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text(entry.second, fontSize = 14.sp)
+                        Text("Локальная копия до удаления", color = Gold, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                    }
                 }
             }
         }
         item {
-            Text("Важно: архив не восстановит сообщения, удалённые до установки или до их сохранения. Он не получает доступ к чужим личным перепискам и не обходит ограничения Telegram. Сейчас это подготовленный интерфейс — реальное сохранение начнёт работать после подключения аккаунта и реализации локального обработчика сообщений.", color = Muted, fontSize = 11.sp)
+            Text("Архив сохраняет только сообщения из локального демонстрационного чата, которые GhostGram успел записать до отметки удаления. Автоматический перехват удалений в Telegram требует подключения аккаунта и пока не реализован.", color = Muted, fontSize = 11.sp)
         }
     }
 }
+
 
 @Composable
 private fun ContactsScreen() {
@@ -417,7 +451,7 @@ private data class DemoChat(val title: String, val preview: String, val time: St
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChatsScreen() {
+private fun ChatsScreen(context: Context, archiveEnabled: Boolean) {
     val chats = listOf(
         DemoChat("GhostGram Новости", "Добро пожаловать в GhostGram!", "12:45", "Каналы", 3, true),
         DemoChat("Избранное", "Заметки и сохранённые сообщения", "Вчера", "Личные", 0, true),
@@ -546,6 +580,9 @@ private fun ChatsScreen() {
                                 DropdownMenuItem(
                                     text = { Text("Удалить сообщение (демо)") },
                                     onClick = {
+                                        if (archiveEnabled && !message.mine) {
+                                            saveDeletedMessage(context, selectedChat ?: "Демо-чат", message.text)
+                                        }
                                         messages[index] = message.copy(deleted = true, revealed = false)
                                         messageMenuIndex = -1
                                     }
