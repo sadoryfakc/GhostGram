@@ -1,5 +1,11 @@
 import java.util.Properties
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
 val localProperties = Properties().apply {
     val localFile = rootProject.file("local.properties")
     if (localFile.exists()) localFile.inputStream().use { load(it) }
@@ -11,11 +17,6 @@ val telegramApiHash = providers.environmentVariable("TELEGRAM_API_HASH")
     .orElse(localProperties.getProperty("TELEGRAM_API_HASH", ""))
     .get()
 
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
 android {
     namespace = "com.ghostgram.app"
     compileSdk = 35
