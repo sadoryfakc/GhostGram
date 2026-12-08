@@ -1,0 +1,48 @@
+name: Build TDLib for Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-tdlib:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang cmake git curl wget php-cli perl gperf unzip zip default-jdk
+      - name: Checkout official TDLib source
+        uses: actions/checkout@v4
+        with:
+          repository: tdlib/td
+          path: tdlib-source
+      - name: Check build environment
+        working-directory: tdlib-source/example/android
+        run: ./check-environment.sh
+      - name: Download Android SDK and NDK
+        working-directory: tdlib-source/example/android
+        run: ./fetch-sdk.sh
+      - name: Build OpenSSL for Android
+        working-directory: tdlib-source/example/android
+        run: ./build-openssl.sh
+      - name: Build TDLib Android JNI libraries
+        working-directory: tdlib-source/example/android
+        run: ./build-tdlib.sh
+      - name: Verify build outputs
+        working-directory: tdlib-source/example/android
+        run: |
+          test -d tdlib/libs
+          find tdlib/libs -type f -name '*.so' -print
+          test -f tdlib/tdlib.zip
+          unzip -l tdlib/tdlib.zip | head -80
+      - name: Upload TDLib Android package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostgram-tdlib-android
+          path: tdlib-source/example/android/tdlib/tdlib.zip
+          if-no-files-found: error
+          retention-days: 14
