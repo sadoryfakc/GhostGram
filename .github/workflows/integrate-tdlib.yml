@@ -1,0 +1,52 @@
+name: Integrate TDLib Android binaries
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/integrate-tdlib.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  integrate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout GhostGram
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download successful TDLib build
+        uses: actions/download-artifact@v4
+        with:
+          name: ghostgram-tdlib-android
+          run-id: 48082637394
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: tdlib-artifact
+      - name: Extract and install TDLib
+        run: |
+          set -euo pipefail
+          unzip -q tdlib-artifact/tdlib.zip -d tdlib-extracted
+          test -f tdlib-extracted/tdlib/java/org/drinkless/tdlib/Client.java
+          test -f tdlib-extracted/tdlib/libs/arm64-v8a/libtdjni.so
+          mkdir -p app/src/main/java/org/drinkless/tdlib
+          cp tdlib-extracted/tdlib/java/org/drinkless/tdlib/*.java app/src/main/java/org/drinkless/tdlib/
+          mkdir -p app/src/main/jniLibs
+          cp -a tdlib-extracted/tdlib/libs/* app/src/main/jniLibs/
+          echo "Installed Java bindings:"
+          find app/src/main/java/org/drinkless/tdlib -maxdepth 1 -type f | wc -l
+          echo "Installed native libraries:"
+          find app/src/main/jniLibs -name '*.so' -printf '%p %s bytes\\n'
+      - name: Commit TDLib binaries and bindings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/java/org/drinkless/tdlib app/src/main/jniLibs
+          if git diff --cached --quiet; then
+            echo "TDLib files already integrated"
+          else
+            git commit -m "Integrate official TDLib Android binaries"
+            git push
+          fi
